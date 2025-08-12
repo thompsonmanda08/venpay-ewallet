@@ -6,7 +6,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: '#f4f7f9',
+        background: '#ffffff',
         foreground: '#0e0e11',
         border: '#e4e4e7',
         input: '#d4d4d8',

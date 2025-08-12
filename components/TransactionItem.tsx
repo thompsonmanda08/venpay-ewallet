@@ -3,13 +3,17 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import {
   ArrowUpRight,
   ArrowDownLeft,
-  Zap,
+  ArrowUp,
+  ArrowDown,
   CreditCard,
   Plus,
+  RotateCcw,
+  Receipt,
+  Wallet,
 } from 'lucide-react-native';
 import { Transaction } from '@/types';
-import { colors } from '@/constants/colors';
-import { Card } from './ui/card';
+import { colors, getStatusColor } from '@/constants/colors';
+import { capitalize, cn, formatCurrency } from '@/lib/utils';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -20,65 +24,66 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   transaction,
   onPress,
 }) => {
-  const getTransactionIcon = () => {
+  const getTransactionIcon = (type: string) => {
     const iconProps = { size: 20, color: colors.white };
 
-    switch (transaction.type) {
-      case 'send':
-        return <ArrowUpRight {...iconProps} />;
-      case 'receive':
+    switch (type) {
+      case 'deposit':
+        return <ArrowDown {...iconProps} />;
+      case 'withdrawal':
+        return <ArrowUp {...iconProps} />;
+      case 'transfer_in':
         return <ArrowDownLeft {...iconProps} />;
-      case 'bill_payment':
-        return <Zap {...iconProps} />;
-      case 'deposit':
+      case 'transfer_out':
+        return <ArrowUpRight {...iconProps} />;
+      case 'payment':
+        return <CreditCard {...iconProps} />;
+      case 'refund':
+        return <RotateCcw {...iconProps} />;
+      case 'top_up':
         return <Plus {...iconProps} />;
-      case 'withdraw':
-        return <CreditCard {...iconProps} />;
+      case 'fees':
+        return <Receipt {...iconProps} />;
       default:
-        return <CreditCard {...iconProps} />;
+        return <Wallet {...iconProps} />;
     }
   };
 
-  const getIconBackgroundColor = () => {
-    switch (transaction.type) {
-      case 'send':
-        return colors.secondary[500];
-      case 'receive':
-        return colors.success;
-      case 'bill_payment':
-        return colors.warning;
+  const getTransactionColor = (type: string) => {
+    switch (type) {
       case 'deposit':
-        return colors.primary[500];
-      case 'withdraw':
-        return colors.gray[500];
+      case 'transfer_in':
+      case 'refund':
+      case 'top_up':
+        return 'bg-green-500'; // Money coming in
+      case 'withdrawal':
+      case 'transfer_out':
+      case 'payment':
+      case 'fees':
+        return 'bg-red-500'; // Money going out
       default:
-        return colors.gray[500];
+        return 'bg-primary';
     }
   };
 
-  const getStatusColor = () => {
-    switch (transaction.status) {
-      case 'completed':
-        return colors.success;
-      case 'pending':
-        return colors.warning;
-      case 'failed':
-        return colors.error;
-      default:
-        return colors.gray[500];
+  const formatAmount = (amount: number, type: string) => {
+    let isPositive = false;
+    if (type === 'deposit' || type === 'transfer_in' || type === 'top_up') {
+      isPositive = true;
     }
+    const sign = isPositive ? '+' : '-';
+
+    return formatCurrency(parseFloat(`${sign}${Math.abs(amount).toFixed(2)}`));
   };
 
-  const formatAmount = (amount: number) => {
-    const sign = amount >= 0 ? '+' : '';
-    return `${sign}${transaction.currency} ${Math.abs(amount).toFixed(2)}`;
-  };
-
+  // ISO 8601 date string to day, month, year HH:MM
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -86,78 +91,50 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.7}>
-      <Card style={{ marginBottom: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: getIconBackgroundColor(),
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginRight: 12,
-            }}
-          >
-            {getTransactionIcon()}
-          </View>
+      <View className="items-center flex-row mt-4 mb-4">
+        <View
+          className={cn(
+            'items-center justify-center mr-4 shadow-black/10 shadow-sm rounded-full w-12 h-12',
+            getTransactionColor(transaction.transaction_type),
+          )}
+        >
+          {getTransactionIcon(transaction.transaction_type)}
+        </View>
 
-          <View style={{ flex: 1 }}>
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: '600',
-                color: colors.gray[900],
-                marginBottom: 2,
-              }}
-              numberOfLines={1}
-            >
-              {transaction.description}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text
-                style={{
-                  fontSize: 12,
-                  color: colors.gray[500],
-                  marginRight: 8,
-                }}
-              >
-                {formatDate(transaction.date)}
-              </Text>
-              <View
-                style={{
-                  paddingHorizontal: 6,
-                  paddingVertical: 2,
-                  borderRadius: 4,
-                  backgroundColor: getStatusColor() + '20',
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 10,
-                    color: getStatusColor(),
-                    fontWeight: '500',
-                    textTransform: 'capitalize',
-                  }}
-                >
-                  {transaction.status}
-                </Text>
-              </View>
-            </View>
-          </View>
-
+        <View className="flex-1 gap-1">
           <Text
-            style={{
-              fontSize: 16,
-              fontWeight: '600',
-              color:
-                transaction.amount >= 0 ? colors.success : colors.gray[900],
-            }}
+            className="font-semibold text-foreground text-lg"
+            numberOfLines={1}
           >
-            {formatAmount(transaction.amount)}
+            {capitalize(transaction.description)}
+          </Text>
+          <Text className="font-normal text-gray-500">
+            {formatDate(transaction.processed_at)}
           </Text>
         </View>
-      </Card>
+
+        <View className="items-end flex flex-col justify-end gap-0.5">
+          <Text
+            className={cn('px-2 py-0.5 font-semibold text-xl', {
+              'text-green-600': parseFloat(transaction.amount) > 0,
+              'text-red-600': parseFloat(transaction.amount) < 0,
+            })}
+          >
+            {formatAmount(
+              parseFloat(transaction.amount),
+              transaction?.transaction_type,
+            )}
+          </Text>
+          <Text
+            className={cn(
+              'text-sm px-2 py-0.5 capitalize font-medium',
+              getStatusColor(transaction.status),
+            )}
+          >
+            {transaction.status}
+          </Text>
+        </View>
+      </View>
     </TouchableOpacity>
   );
 };

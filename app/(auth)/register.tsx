@@ -9,7 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { Navigator, router } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -19,16 +19,20 @@ import { colors } from '@/constants/colors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
+import { useNavigation } from '@react-navigation/native';
 
 const step1Schema = z.object({
-  firstName: z.string().min(2, 'First name must be at least 2 characters'),
-  lastName: z.string().min(2, 'Last name must be at least 2 characters'),
+  first_name: z.string().min(2, 'First name must be at least 2 characters'),
+  last_name: z.string().min(2, 'Last name must be at least 2 characters'),
   email: z.string().email('Please enter a valid email address'),
-  mobileNumber: z
+  phone: z
     .string()
     .min(1, 'Mobile number is required')
-    .regex(/^\+?[0-9]{10,15}$/, 'Please enter a valid mobile number'),
-  nrcNumber: z.string().min(1, 'NRC number is required'),
+    .regex(
+      /^(260|0)(95|96|97|76|77|75|57)[0-9]{7}$/,
+      'Please enter a valid mobile number',
+    ),
+  identification_no: z.string().min(1, 'NRC number is required'),
 });
 
 const step2Schema = z
@@ -54,15 +58,16 @@ export default function RegisterScreen() {
   const [currentStep, setCurrentStep] = useState(1);
   const [step1Data, setStep1Data] = useState<Step1Data | null>(null);
   const { register, isLoading } = useAuthStore();
+  const navigation = useNavigation();
 
   const step1Form = useForm<Step1Data>({
     resolver: zodResolver(step1Schema),
     defaultValues: {
-      firstName: '',
-      lastName: '',
+      first_name: '',
+      last_name: '',
       email: '',
-      mobileNumber: '',
-      nrcNumber: '',
+      phone: '',
+      identification_no: '',
     },
   });
 
@@ -98,7 +103,11 @@ export default function RegisterScreen() {
 
   const goBack = () => {
     if (currentStep === 1) {
-      router.back();
+      if (navigation.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/');
+      }
     } else {
       setCurrentStep(1);
     }
@@ -118,7 +127,7 @@ export default function RegisterScreen() {
         }}
       >
         <TouchableOpacity onPress={goBack} style={{ marginRight: 16 }}>
-          <ChevronLeft size={24} color={colors.gray[600]} />
+          <ChevronLeft size={24} color={colors.gray[700]} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text
@@ -164,15 +173,16 @@ export default function RegisterScreen() {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
+        className="flex-1 h-full"
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 48 : 0}
       >
         <ScrollView
-          style={{ flex: 1 }}
+          className="flex-1 h-full"
           contentContainerStyle={{ padding: 20 }}
           keyboardShouldPersistTaps="handled"
         >
           {currentStep === 1 ? (
-            <Card>
+            <View>
               <Text
                 style={{
                   fontSize: 20,
@@ -195,7 +205,7 @@ export default function RegisterScreen() {
 
               <Controller
                 control={step1Form.control}
-                name="firstName"
+                name="first_name"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     label="First Name"
@@ -203,14 +213,14 @@ export default function RegisterScreen() {
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={step1Form.formState.errors.firstName?.message}
+                    error={step1Form.formState.errors.first_name?.message}
                   />
                 )}
               />
 
               <Controller
                 control={step1Form.control}
-                name="lastName"
+                name="last_name"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     label="Last Name"
@@ -218,7 +228,7 @@ export default function RegisterScreen() {
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={step1Form.formState.errors.lastName?.message}
+                    error={step1Form.formState.errors.last_name?.message}
                   />
                 )}
               />
@@ -242,7 +252,7 @@ export default function RegisterScreen() {
 
               <Controller
                 control={step1Form.control}
-                name="mobileNumber"
+                name="phone"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     label="Mobile Number"
@@ -250,7 +260,7 @@ export default function RegisterScreen() {
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={step1Form.formState.errors.mobileNumber?.message}
+                    error={step1Form.formState.errors.phone?.message}
                     keyboardType="phone-pad"
                   />
                 )}
@@ -258,7 +268,7 @@ export default function RegisterScreen() {
 
               <Controller
                 control={step1Form.control}
-                name="nrcNumber"
+                name="identification_no"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     label="NRC Number"
@@ -266,7 +276,9 @@ export default function RegisterScreen() {
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={step1Form.formState.errors.nrcNumber?.message}
+                    error={
+                      step1Form.formState.errors.identification_no?.message
+                    }
                   />
                 )}
               />
@@ -274,9 +286,9 @@ export default function RegisterScreen() {
               <Button onPress={step1Form.handleSubmit(onStep1Submit)}>
                 Continue
               </Button>
-            </Card>
+            </View>
           ) : (
-            <Card>
+            <>
               <Text
                 style={{
                   fontSize: 20,
@@ -330,12 +342,13 @@ export default function RegisterScreen() {
               />
 
               <Button
+                className="mt-4"
                 onPress={step2Form.handleSubmit(onStep2Submit)}
                 isLoading={isLoading}
               >
                 Create Account
               </Button>
-            </Card>
+            </>
           )}
 
           {/* Login Link */}

@@ -1,62 +1,32 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useLocalSearchParams, router, Redirect } from 'expo-router';
 import { ArrowLeft, Share2, Download } from 'lucide-react-native';
 
 import { colors } from '@/constants/colors';
 import { Card } from '@/components/ui/card';
-import { useTransaction } from '@/services/transaction-services';
 import { Spinner } from '@/components/ui/spinner';
+import { cn, formatCurrency } from '@/lib/utils';
+import { useWalletStore } from '@/stores/walletStore';
 
 export default function TransactionDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: transaction, isLoading } = useTransaction(id);
+  const { selectedTransaction, setSelectedTransaction } = useWalletStore();
 
-  const handleShare = async () => {
-    if (!transaction) return;
-
-    try {
-      await Share.share({
-        message: `Transaction Receipt\n\nAmount: ${transaction.currency} ${Math.abs(transaction.amount).toFixed(2)}\nDescription: ${transaction.description}\nReference: ${transaction.reference}\nDate: ${new Date(transaction.date).toLocaleDateString()}`,
-      });
-    } catch (error) {
-      console.error('Error sharing:', error);
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <View className="flex-1 justify-center items-center">
-        <Spinner size={'large'} loadingText="Loading transaction details..." />
-      </View>
-    );
-  }
-
-  if (!transaction) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
-        <View
-          style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}
-        >
-          <Text style={{ fontSize: 16, color: colors.gray[500] }}>
-            Transaction not found
-          </Text>
-        </View>
-      </SafeAreaView>
-    );
+  if (!selectedTransaction) {
+    return <Redirect href="/(tabs)/history" />;
   }
 
   const getStatusColor = () => {
-    switch (transaction.status) {
+    switch (selectedTransaction?.status) {
       case 'completed':
-        return colors.success;
+        return 'text-green-600 bg-green-50 rounded-md';
       case 'pending':
-        return colors.warning;
+        return 'text-yellow-600 bg-yellow-50 rounded-md';
       case 'failed':
-        return colors.error;
+        return 'text-red-600 bg-red-50 rounded-md';
       default:
-        return colors.gray[500];
+        return 'text-primary bg-slate-50 rounded-md';
     }
   };
 
@@ -71,6 +41,82 @@ export default function TransactionDetailScreen() {
       minute: '2-digit',
     });
   };
+  const handleShare = async () => {
+    if (!selectedTransaction) return;
+
+    try {
+      await Share.share({
+        message: `Transaction Receipt\n\nAmount: ${Math.abs(parseFloat(selectedTransaction?.amount)).toFixed(2)}\nDescription: ${selectedTransaction?.description}\nReference: ${selectedTransaction?.reference_id}\nDate: ${new Date(selectedTransaction?.processed_at).toLocaleDateString()}`,
+      });
+    } catch (error) {
+      console.error('Error sharing:', error);
+    }
+  };
+
+  const getTransactionLabel = (type: string) => {
+    switch (type) {
+      case 'deposit':
+        return 'Amount Deposited';
+      case 'withdrawal':
+        return 'Amount Withdrawn';
+      case 'transfer_in':
+        return 'Amount Received';
+      case 'transfer_out':
+        return 'Amount Sent';
+      case 'payment':
+        return 'Amount Paid';
+      case 'refund':
+        return 'Amount Refunded';
+      case 'top_up':
+        return 'Top Up Amount';
+      case 'fees':
+        return 'Fees Charged';
+      default:
+        return 'Amount';
+    }
+  };
+
+  // const getTransactionIcon = () => {
+  //   const iconProps = { size: 20, color: colors.white };
+
+  //   switch (selectedTransaction?.type) {
+  //     case 'deposit':
+  //       return <ArrowDown {...iconProps} />;
+  //     case 'withdrawal':
+  //       return <ArrowUp {...iconProps} />;
+  //     case 'transfer_in':
+  //       return <ArrowDownLeft {...iconProps} />;
+  //     case 'transfer_out':
+  //       return <ArrowUpRight {...iconProps} />;
+  //     case 'payment':
+  //       return <CreditCard {...iconProps} />;
+  //     case 'refund':
+  //       return <RotateCcw {...iconProps} />;
+  //     case 'top_up':
+  //       return <Plus {...iconProps} />;
+  //     case 'fees':
+  //       return <Receipt {...iconProps} />;
+  //     default:
+  //       return <Wallet {...iconProps} />;
+  //   }
+  // };
+
+  const formatAmount = (amount: number, type: string) => {
+    let isPositive = false;
+    if (type === 'deposit' || type === 'transfer_in' || type === 'top_up') {
+      isPositive = true;
+    }
+    const sign = isPositive ? '+' : '-';
+
+    return formatCurrency(parseFloat(`${sign}${Math.abs(amount).toFixed(2)}`));
+  };
+
+  // CLEAR SELECTED TRANSACTION
+  useEffect(() => {
+    return () => {
+      setSelectedTransaction(null);
+    };
+  }, []);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
@@ -107,33 +153,25 @@ export default function TransactionDetailScreen() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
         {/* Amount Card */}
         <Card style={{ alignItems: 'center', marginBottom: 20 }}>
-          <Text
-            style={{
-              fontSize: 14,
-              color: colors.gray[600],
-              marginBottom: 8,
-            }}
-          >
-            {transaction.type === 'send'
-              ? 'Amount Sent'
-              : transaction.type === 'receive'
-                ? 'Amount Received'
-                : transaction.type === 'deposit'
-                  ? 'Amount Deposited'
-                  : transaction.type === 'withdraw'
-                    ? 'Amount Withdrawn'
-                    : 'Amount Paid'}
+          <Text className="font-bold mb-3 text-sm text-foreground/80">
+            {getTransactionLabel(selectedTransaction?.transaction_type)}
           </Text>
+
           <Text
             style={{
               fontSize: 36,
               fontWeight: 'bold',
               color:
-                transaction.amount >= 0 ? colors.success : colors.gray[900],
+                parseFloat(selectedTransaction?.amount) >= 0
+                  ? colors.success
+                  : colors.gray[900],
               marginBottom: 8,
             }}
           >
-            {transaction.currency} {Math.abs(transaction.amount).toFixed(2)}
+            {formatAmount(
+              parseFloat(selectedTransaction.amount),
+              selectedTransaction?.transaction_type,
+            )}
           </Text>
           <View
             style={{
@@ -144,14 +182,12 @@ export default function TransactionDetailScreen() {
             }}
           >
             <Text
-              style={{
-                fontSize: 12,
-                fontWeight: '500',
-                color: getStatusColor(),
-                textTransform: 'capitalize',
-              }}
+              className={cn(
+                'text-sm px-2 py-0.5 capitalize font-medium',
+                getStatusColor(),
+              )}
             >
-              {transaction.status}
+              {selectedTransaction?.status}
             </Text>
           </View>
         </Card>
@@ -186,7 +222,7 @@ export default function TransactionDetailScreen() {
                   color: colors.gray[900],
                 }}
               >
-                {transaction.description}
+                {selectedTransaction?.description}
               </Text>
             </View>
 
@@ -207,7 +243,7 @@ export default function TransactionDetailScreen() {
                   fontFamily: 'monospace',
                 }}
               >
-                {transaction.reference}
+                {selectedTransaction?.reference_id}
               </Text>
             </View>
 
@@ -227,11 +263,11 @@ export default function TransactionDetailScreen() {
                   color: colors.gray[900],
                 }}
               >
-                {formatDate(transaction.date)}
+                {formatDate(selectedTransaction?.processed_at)}
               </Text>
             </View>
 
-            {transaction.recipient && (
+            {/* {selectedTransaction?.recipient && (
               <View>
                 <Text
                   style={{
@@ -248,12 +284,12 @@ export default function TransactionDetailScreen() {
                     color: colors.gray[900],
                   }}
                 >
-                  {transaction.recipient}
+                  {selectedTransaction?.recipient}
                 </Text>
               </View>
             )}
 
-            {transaction.sender && (
+            {selectedTransaction?.sender && (
               <View>
                 <Text
                   style={{
@@ -270,12 +306,12 @@ export default function TransactionDetailScreen() {
                     color: colors.gray[900],
                   }}
                 >
-                  {transaction.sender}
+                  {selectedTransaction?.sender}
                 </Text>
               </View>
-            )}
+            )} */}
 
-            {transaction.category && (
+            {/* {selectedTransaction?.category && (
               <View>
                 <Text
                   style={{
@@ -292,10 +328,10 @@ export default function TransactionDetailScreen() {
                     color: colors.gray[900],
                   }}
                 >
-                  {transaction.category}
+                  {selectedTransaction?.category}
                 </Text>
               </View>
-            )}
+            )} */}
           </View>
         </Card>
 

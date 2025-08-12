@@ -9,7 +9,7 @@ import {
   UserIcon,
   ZapIcon,
 } from 'lucide-react-native';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -18,6 +18,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { colors, primary } from '@/constants/colors';
 
 import { useTheme } from '@/components/providers/theme-provider';
+import { cn } from '@/lib/utils';
 
 export default function AppLayout() {
   useFrameworkReady();
@@ -29,16 +30,42 @@ export default function AppLayout() {
     return <Redirect href="/(auth)/login" />;
   }
 
+  const NavButton = ({
+    color,
+    size,
+    focused,
+    icon: Icon,
+  }: {
+    color: string;
+    size: number;
+    focused: boolean;
+    icon: React.ComponentType<{ size: number; color: string }>;
+  }) => {
+    return (
+      <View
+        style={{
+          backgroundColor: focused ? colors.white : 'transparent',
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          borderRadius: 12,
+          opacity: focused ? 1 : 0.7,
+        }}
+      >
+        <Icon size={size} color={focused ? colors.primary : color} />
+      </View>
+    );
+  };
+
   return (
     <SafeAreaProvider>
       <GestureHandlerRootView className="flex-1">
         <Tabs
           screenOptions={{
-            tabBarActiveTintColor: colors.primary,
-            tabBarInactiveTintColor: colors.textSecondary,
+            tabBarActiveTintColor: colors.white,
+            tabBarInactiveTintColor: colors.gray[300],
             headerShown: false,
             tabBarStyle: {
-              backgroundColor: colors.primary[500],
+              backgroundColor: colors.primary,
               borderTopWidth: 0,
               paddingBottom: 8,
               paddingTop: 8,
@@ -49,8 +76,9 @@ export default function AppLayout() {
               position: 'absolute',
             },
             tabBarLabelStyle: {
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: '600',
+              marginTop: 6,
             },
             tabBarItemStyle: {
               paddingVertical: 4,
@@ -61,12 +89,17 @@ export default function AppLayout() {
             name="index"
             options={{
               title: 'Home',
-              tabBarIcon: ({ color, size }) => (
-                <HomeIcon size={size} color={color} />
+              tabBarIcon: ({ color, size, focused }) => (
+                <NavButton
+                  focused={focused}
+                  color={color}
+                  size={size}
+                  icon={HomeIcon}
+                />
               ),
             }}
           />
-          <Tabs.Screen
+          {/* <Tabs.Screen
             name="transfer"
             options={{
               title: 'Transfer',
@@ -74,13 +107,18 @@ export default function AppLayout() {
                 <CreditCardIcon size={size} color={color} />
               ),
             }}
-          />
+          /> */}
           <Tabs.Screen
             name="bills"
             options={{
               title: 'Bills',
-              tabBarIcon: ({ color, size }) => (
-                <ZapIcon size={size} color={color} />
+              tabBarIcon: ({ color, size, focused }) => (
+                <NavButton
+                  focused={focused}
+                  color={color}
+                  size={size}
+                  icon={ZapIcon}
+                />
               ),
             }}
           />
@@ -88,8 +126,13 @@ export default function AppLayout() {
             name="history"
             options={{
               title: 'History',
-              tabBarIcon: ({ color, size }) => (
-                <HistoryIcon size={size} color={color} />
+              tabBarIcon: ({ color, size, focused }) => (
+                <NavButton
+                  focused={focused}
+                  color={color}
+                  size={size}
+                  icon={HistoryIcon}
+                />
               ),
             }}
           />
@@ -97,8 +140,13 @@ export default function AppLayout() {
             name="profile"
             options={{
               title: 'Profile',
-              tabBarIcon: ({ color, size }) => (
-                <UserIcon size={size} color={color} />
+              tabBarIcon: ({ color, size, focused }) => (
+                <NavButton
+                  focused={focused}
+                  color={color}
+                  size={size}
+                  icon={UserIcon}
+                />
               ),
             }}
           />

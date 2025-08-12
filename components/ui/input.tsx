@@ -29,7 +29,7 @@ export const Input = React.forwardRef<TextInput, InputProps>(
         {label && (
           <Text
             className={cn(
-              'mb-1 font-medium ml-1 text-primary ',
+              'mb-1 font-medium ml-1 text-foreground/80 ',
               classNames?.label,
             )}
           >

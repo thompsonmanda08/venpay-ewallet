@@ -13,33 +13,63 @@ export type ErrorState = {
   [x: string]: unknown;
 };
 
+let u = {
+  account_locked_until: null,
+  created_at: '2025-08-12T10:10:20.82499Z',
+  email: 'thompsonmanda08+1@gmail.com',
+  failed_login_attempts: 0,
+  first_name: 'Tommy',
+  identification_no: '348653/66/1',
+  is_active: false,
+  is_email_verified: false,
+  is_locked_out: false,
+  is_phone_verified: false,
+  kyc_status: 'pending',
+  last_login: null,
+  last_name: 'Manda',
+  phone: '0976552560',
+  profile_image_url: null,
+  updated_at: '2025-08-12T10:10:20.82499Z',
+  user_id: '1d27ebed-4656-45dc-95c4-bf3d6a09854f',
+};
+
 export type User = {
-  id: string;
-  firstName: string;
-  lastName: string;
+  // id: string;
+  user_id?: string;
+  first_name: string;
+  last_name: string;
   email: string;
-  mobileNumber: string;
-  phone?: string;
-  nrcNumber: string;
-  profileImage?: string;
-  address?: string;
-  dateOfBirth?: string;
-  isVerified: boolean;
+  phone: string;
+  identification_no: string;
+  profile_picture?: string;
+  isVerified?: boolean;
+  is_locked_out?: boolean;
+  is_phone_verified?: boolean;
+  kyc_status?: string;
   createdAt?: string;
 };
 
 export type Transaction = {
-  id: string;
-  type: 'send' | 'receive' | 'deposit' | 'withdraw' | 'bill_payment';
-  amount: number;
-  currency: string;
+  amount: string;
+  balance_after: string;
+  balance_before: string;
+  created_at: string; // ISO 8601 date string
   description: string;
-  recipient?: string;
-  sender?: string;
-  status: 'pending' | 'completed' | 'failed';
-  date: string;
-  reference: string;
-  category?: string;
+  history_id: string;
+  processed_at: string; // ISO 8601 date string
+  reference_id: string;
+  status: 'completed' | 'pending' | 'failed'; // assuming other possible statuses
+  transaction_category: 'credit' | 'debit';
+  transaction_type:
+    | 'deposit'
+    | 'withdrawal'
+    | 'transfer_in'
+    | 'transfer_out'
+    | 'payment'
+    | 'refund'
+    | 'top_up'
+    | 'fees';
+  wallet_id: string;
 };
 
 export type Beneficiary = {
@@ -47,7 +77,7 @@ export type Beneficiary = {
   name: string;
   accountNumber: string;
   bankName?: string;
-  mobileNumber?: string;
+  phone?: string;
   type: 'bank' | 'wallet';
   isFrequent: boolean;
 };
@@ -94,11 +124,11 @@ export type OnboardingStep = {
 };
 
 export type RegistrationData = {
-  firstName: string;
-  lastName: string;
+  first_name: string;
+  last_name: string;
   email: string;
-  mobileNumber: string;
-  nrcNumber: string;
+  phone: string;
+  identification_no: string;
   frontAttachment?: string;
   backAttachment?: string;
   password: string;
@@ -106,7 +136,7 @@ export type RegistrationData = {
 };
 
 export type LoginData = {
-  mobileNumber: string;
+  phone: string;
   password: string;
 };
 

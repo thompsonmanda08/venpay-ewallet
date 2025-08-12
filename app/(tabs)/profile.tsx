@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -14,6 +14,7 @@ import {
   Moon,
   HelpCircle,
   LogOut,
+  SettingsIcon,
 } from 'lucide-react-native';
 import { colors } from '@/constants/colors';
 
@@ -24,22 +25,25 @@ import { User as UserType } from '@/types';
 import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
 import { useUserProfile } from '@/services/account-services';
+import { router } from 'expo-router';
 
 export default function SettingsScreen() {
   const { data: profile } = useUserProfile();
-  const currentUser = profile?.data as UserType;
 
-  const logUserOut = useAuthStore((state) => state.logout);
+  const { user: currentUser, logout: logUserOut } = useAuthStore(
+    (state) => state,
+  );
   const { theme, toggleTheme } = useTheme();
 
   const [notifications, setNotifications] = React.useState(true);
+  const user = currentUser || (profile?.data as UserType);
 
   interface SettingItemProps {
     icon: React.ReactNode;
     title: string;
     onPress: () => void;
     value?: boolean;
-    isSwitch: boolean;
+    isSwitch?: boolean;
   }
 
   const SettingItem: React.FC<SettingItemProps> = ({
@@ -47,7 +51,7 @@ export default function SettingsScreen() {
     title,
     onPress,
     value,
-    isSwitch,
+    isSwitch = false,
   }) => (
     <TouchableOpacity
       className="flex-row items-center justify-between p-4 border-b border-border dark:border-dark-border bg-card dark:bg-dark-card"
@@ -76,19 +80,19 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background dark:bg-dark-background py-4">
       <ScrollView className="flex-1">
-        {currentUser !== null && (
+        {user !== null && (
           <View className="bg-card dark:bg-dark-card p-6 items-center mb-4">
             <UserAvatar
-              name={`${currentUser?.firstName} ${currentUser?.lastName}`}
-              imageUrl={currentUser?.profileImage}
+              name={`${user?.first_name} ${user?.last_name}`}
+              imageUrl={user?.profile_picture}
               size={80}
             />
             <View className="items-center mt-4 mb-2">
               <Text className="text-xl font-medium text-foreground dark:text-dark-foreground">
-                {`${currentUser?.firstName} ${currentUser?.lastName}`}
+                {`${user?.first_name} ${user?.last_name}`}
               </Text>
               <Text className="text-foreground/80 dark:text-dark-foreground/80">
-                {currentUser?.phone}
+                {user?.phone}
               </Text>
             </View>
           </View>
@@ -102,9 +106,12 @@ export default function SettingsScreen() {
             <SettingItem
               icon={<User size={22} color={colors.primary} />}
               title="Profile"
-              onPress={() => {}}
-              value={undefined}
-              isSwitch={false}
+              onPress={() => router.push('/profile/personal-info')}
+            />
+            <SettingItem
+              icon={<SettingsIcon size={22} color={colors.primary} />}
+              title="Settings"
+              onPress={() => router.push('/profile/account-settings')}
             />
           </View>
         </View>

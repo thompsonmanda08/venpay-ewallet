@@ -25,31 +25,31 @@ export default function App() {
     <SafeAreaView className="flex-1 bg-background py-4">
       <Image
         source={images.welcome}
-        className="h-[400px] top-12 absolute w-screen"
+        className="h-[420px] top-12 absolute w-screen"
         resizeMode="contain"
       />
 
-      <ScrollView contentContainerStyle={{ height: '100%' }}>
+      <ScrollView contentContainerStyle={{ height: '100%' }} bounces={false}>
         <View className="items-center justify-between gap-4 w-full min-h-[85vh] h-full px-4 py-8">
           <Image
             source={images.fullWordmark}
-            className="w-[280px] h-[90px] mb-[cacl(100%-90px)] z-50 rounded-b-md"
+            className="w-[280px] h-[90px] mb-[calc(100%-90px)] z-50 rounded-b-md"
             resizeMode="contain"
           />
 
           <LinearGradient
             // Background Linear Gradient
             colors={[
-              'rgba(255,255,255,1)',
-              'rgba(255,255,255,0.5)',
+              'rgba(255,255,255, 1)',
+              'rgba(255,255,255,0.8)',
               'transparent',
             ]}
             style={{
               position: 'absolute',
               left: 0,
               right: 0,
-              top: -2,
-              height: 400,
+              top: 0,
+              height: 480,
             }}
           />
 
@@ -67,7 +67,8 @@ export default function App() {
                 </Text>
               </View>
             </View>
-            <Text className="text-foreground/50 text-2xl mt-4 leading-8 text-center font-serif mb-4">
+
+            <Text className="text-foreground/50 text-xl mt-4 text-center font-serif mb-4">
               Innovate effortlessly. Stay perfectly synced.
             </Text>
 

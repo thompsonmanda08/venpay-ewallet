@@ -6,9 +6,9 @@ export default function AuthLayout() {
   const { isAuthenticated } = useAuthStore();
 
   // AUTHENTICATED
-  // if (isAuthenticated) {
-  //   return <Redirect href="/(tabs)" />;
-  // }
+  if (isAuthenticated) {
+    return <Redirect href="/(tabs)" />;
+  }
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

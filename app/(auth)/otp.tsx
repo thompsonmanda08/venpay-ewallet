@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 
 const loginSchema = z.object({
-  mobileNumber: z
+  phone: z
     .string()
     .min(1, 'Mobile number is required')
     .regex(/^\+?[0-9]{10,15}$/, 'Please enter a valid mobile number'),
@@ -32,7 +32,7 @@ export default function LoginScreen() {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      mobileNumber: '',
+      phone: '',
       password: '',
     },
   });
@@ -81,7 +81,7 @@ export default function LoginScreen() {
           <Card>
             <Controller
               control={control}
-              name="mobileNumber"
+              name="phone"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
                   label="Mobile Number"
@@ -89,7 +89,7 @@ export default function LoginScreen() {
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
-                  error={errors.mobileNumber?.message}
+                  error={errors.phone?.message}
                   keyboardType="phone-pad"
                   autoCapitalize="none"
                 />

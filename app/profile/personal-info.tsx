@@ -23,44 +23,81 @@ import { useAuthStore } from '@/stores/authStore';
 import { colors } from '@/constants/colors';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { UserAvatar } from '@/components/UserAvatar';
+import { useUserProfile, useInvalidateProfile } from '@/services/account-services';
+import { Spinner } from '@/components/ui/spinner';
 
 export default function PersonalInfoScreen() {
-  const { user, updateUser } = useAuthStore();
+  const { user: currentUser, updateUser, setUser } = useAuthStore();
+  const { data: userProfile, isLoading } = useUserProfile();
+  const invalidateProfile = useInvalidateProfile();
+  
+  // Use fresh profile data if available, fallback to current user
+  const user = userProfile?.data || currentUser;
+  
+  // Update local state when fresh profile data is received
+  React.useEffect(() => {
+    if (userProfile?.data && userProfile.data !== currentUser) {
+      setUser(userProfile.data);
+    }
+  }, [userProfile?.data, currentUser, setUser]);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    firstName: user?.firstName || '',
-    lastName: user?.lastName || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    address: user?.address || '',
-    dateOfBirth: user?.dateOfBirth || '',
-    nrcNumber: user?.nrcNumber || '',
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
+    address: '',
+    dateOfBirth: '',
+    identification_no: '',
   });
 
-  const handleSave = () => {
-    if (!formData.firstName || !formData.lastName || !formData.email) {
+  // Update form data when user data changes
+  React.useEffect(() => {
+    if (user) {
+      setFormData({
+        first_name: user.first_name || '',
+        last_name: user.last_name || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        address: user.address || '',
+        dateOfBirth: user.dateOfBirth || '',
+        identification_no: user.identification_no || '',
+      });
+    }
+  }, [user]);
+
+  const handleSave = async () => {
+    if (!formData.first_name || !formData.last_name || !formData.email) {
       Alert.alert('Error', 'Please fill in all required fields');
       return;
     }
 
-    updateUser({
-      ...user!,
-      ...formData,
-    });
+    try {
+      updateUser({
+        ...user!,
+        ...formData,
+      });
 
-    setIsEditing(false);
-    Alert.alert('Success', 'Profile updated successfully');
+      // Invalidate profile cache to force fresh data on next fetch
+      await invalidateProfile();
+
+      setIsEditing(false);
+      Alert.alert('Success', 'Profile updated successfully');
+    } catch (error) {
+      Alert.alert('Error', 'Failed to update profile');
+    }
   };
 
   const handleCancel = () => {
     setFormData({
-      firstName: user?.firstName || '',
-      lastName: user?.lastName || '',
+      first_name: user?.first_name || '',
+      last_name: user?.last_name || '',
       email: user?.email || '',
       phone: user?.phone || '',
       address: user?.address || '',
       dateOfBirth: user?.dateOfBirth || '',
-      nrcNumber: user?.nrcNumber || '',
+      identification_no: user?.identification_no || '',
     });
     setIsEditing(false);
   };
@@ -169,20 +206,19 @@ export default function PersonalInfoScreen() {
       />
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
+        {isLoading && !user && (
+          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 100 }}>
+            <Spinner size="large" loadingText="Loading profile..." />
+          </View>
+        )}
         {/* Profile Picture Section */}
         <Card style={{ marginBottom: 24, alignItems: 'center' }}>
-          <View
-            style={{
-              width: 100,
-              height: 100,
-              borderRadius: 50,
-              backgroundColor: colors.primary[100],
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginBottom: 16,
-            }}
-          >
-            <User size={50} color={colors.primary[500]} />
+          <View style={{ marginBottom: 16 }}>
+            <UserAvatar
+              name={`${user?.first_name || ''} ${user?.last_name || ''}`}
+              imageUrl={user?.profile_image}
+              size={100}
+            />
           </View>
           <Text
             style={{
@@ -192,7 +228,7 @@ export default function PersonalInfoScreen() {
               marginBottom: 4,
             }}
           >
-            {user?.firstName} {user?.lastName}
+            {user?.first_name || 'First Name'} {user?.last_name || 'Last Name'}
           </Text>
           <View
             style={{
@@ -231,16 +267,16 @@ export default function PersonalInfoScreen() {
         <InfoField
           icon={User}
           label="First Name"
-          value={formData.firstName}
-          field="firstName"
+          value={formData.first_name}
+          field="first_name"
           required
         />
 
         <InfoField
           icon={User}
           label="Last Name"
-          value={formData.lastName}
-          field="lastName"
+          value={formData.last_name}
+          field="last_name"
           required
         />
 
@@ -277,8 +313,8 @@ export default function PersonalInfoScreen() {
         <InfoField
           icon={User}
           label="NRC Number"
-          value={formData.nrcNumber}
-          field="nrcNumber"
+          value={formData.identification_no}
+          field="identification_no"
           editable={false}
         />
 

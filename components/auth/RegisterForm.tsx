@@ -36,8 +36,8 @@ import { User as UserType } from '@/types';
 
 const registerSchema = z
   .object({
-    firstName: z.string().min(3, 'Name must be at least 3 characters'),
-    lastName: z.string().min(3, 'Name must be at least 3 characters'),
+    first_name: z.string().min(3, 'Name must be at least 3 characters'),
+    last_name: z.string().min(3, 'Name must be at least 3 characters'),
     // phone: z
     //   .string()
     //   .min(10, 'Phone Number must be at least 10 characters')
@@ -70,8 +70,8 @@ export default function RegisterForm({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const router = useRouter();
 
-  const firstNameRef = useRef<TextInput>(null);
-  const lastNameRef = useRef<TextInput>(null);
+  const first_nameRef = useRef<TextInput>(null);
+  const last_nameRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const confirmPasswordRef = useRef<TextInput>(null);
@@ -84,8 +84,8 @@ export default function RegisterForm({
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      firstName: '',
-      lastName: '',
+      first_name: '',
+      last_name: '',
       email: '',
       password: '',
       confirmPassword: '',
@@ -95,7 +95,7 @@ export default function RegisterForm({
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
     const response = await registerNewUser({
-      name: `${data.firstName} ${data.lastName}`,
+      name: `${data.first_name} ${data.last_name}`,
       email: data.email,
       password: data.password,
     });
@@ -160,46 +160,46 @@ export default function RegisterForm({
             <View>
               <Controller
                 control={control}
-                name="firstName"
+                name="first_name"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    ref={firstNameRef}
+                    ref={first_nameRef}
                     label="First Name"
                     placeholder="Enter your first name"
                     onChangeText={onChange}
                     onBlur={onBlur}
                     value={value}
-                    error={errors.firstName?.message}
+                    error={errors.first_name?.message}
                     autoCapitalize="words"
                     leftIcon={<User size={20} color={primary[400]} />}
                     returnKeyType="next"
-                    onSubmitEditing={() => lastNameRef.current?.focus()}
+                    onSubmitEditing={() => last_nameRef.current?.focus()}
                   />
                 )}
               />
               <Controller
                 control={control}
-                name="lastName"
+                name="last_name"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    ref={lastNameRef}
+                    ref={last_nameRef}
                     label="Last Name"
                     placeholder="Enter your last name"
                     onChangeText={onChange}
                     onBlur={onBlur}
                     value={value}
-                    error={errors.lastName?.message}
+                    error={errors.last_name?.message}
                     autoCapitalize="words"
                     leftIcon={<User size={20} color={primary[400]} />}
                     returnKeyType="next"
                     onSubmitEditing={() =>
-                      handleNext(['firstName', 'lastName'])
+                      handleNext(['first_name', 'last_name'])
                     }
                   />
                 )}
               />
               <Button
-                onPress={() => handleNext(['firstName', 'lastName'])}
+                onPress={() => handleNext(['first_name', 'last_name'])}
                 variant="default"
                 className="mt-3"
               >

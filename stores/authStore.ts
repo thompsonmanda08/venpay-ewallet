@@ -43,8 +43,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     console.log('Registering User', formData);
     set({ isLoading: true });
     try {
-      const url = '/register';
-      console.log('Registration for: ', formData);
+      const url = '/client/user/registration';
 
       const response = await apiClient.post(url, formData);
 
@@ -57,7 +56,16 @@ export const useAuthStore = create<AuthState>((set) => ({
       return successResponse(response.data);
     } catch (error: Error | any) {
       set({ isAuthenticated: false });
-      return handleError(error, 'POST', '/register');
+
+      const err = handleError(error, 'POST', '/register');
+
+      notify({
+        title: 'Registration Error',
+        message: `${err.message} - Please try again`,
+        duration: 2000,
+        type: 'error',
+      });
+      return err;
     } finally {
       set({ isLoading: false });
     }
@@ -66,15 +74,14 @@ export const useAuthStore = create<AuthState>((set) => ({
   login: async (formData: LoginData) => {
     set({ isLoading: true });
     try {
-      const url = '/login';
+      const url = '/client/user/authentication';
       console.log('Logging User', formData);
 
       const response = await apiClient.post(url, formData);
+      const accessToken = response?.data?.token;
+      const expires_in = response?.data?.expires_in;
 
-      const user = response.data?.data?.user || {};
-      const accessToken = response.data?.data?.token;
-
-      await createAuthSession({ accessToken, user });
+      await createAuthSession({ accessToken, user: null, expires_in });
 
       notify({
         title: 'Login Successful',
@@ -109,7 +116,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     router.push('/');
   },
 }));
-
 
 export async function InitializeUserSession() {
   const { session, isAuthenticated } = await verifySession();

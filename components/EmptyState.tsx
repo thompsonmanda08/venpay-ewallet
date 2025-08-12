@@ -17,6 +17,8 @@ interface EmptyStateProps {
     buttonWrapper?: string;
     button?: string;
     wrapper?: string;
+    title?: string;
+    message?: string;
   };
 }
 
@@ -46,10 +48,20 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           resizeMode="contain"
         />
       )}
-      <Text className="text-xl font-semibold text-foreground dark:text-dark-foreground mb-2 text-center">
+      <Text
+        className={cn(
+          'text-xl font-semibold text-foreground dark:text-dark-foreground mb-2 text-center',
+          classNames?.title,
+        )}
+      >
         {title}
       </Text>
-      <Text className="text-base text-foreground/60 dark:text-dark-foreground/60 text-center max-w-max">
+      <Text
+        className={cn(
+          'text-base text-foreground/60 dark:text-dark-foreground/60 text-center max-w-max',
+          classNames?.message,
+        )}
+      >
         {message}
       </Text>
       {buttonTitle && onButtonPress && (
