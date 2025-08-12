@@ -1,0 +1,367 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { ChevronLeft } from 'lucide-react-native';
+import { useAuthStore } from '@/stores/authStore';
+import { colors } from '@/constants/colors';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+
+const step1Schema = z.object({
+  firstName: z.string().min(2, 'First name must be at least 2 characters'),
+  lastName: z.string().min(2, 'Last name must be at least 2 characters'),
+  email: z.string().email('Please enter a valid email address'),
+  mobileNumber: z
+    .string()
+    .min(1, 'Mobile number is required')
+    .regex(/^\+?[0-9]{10,15}$/, 'Please enter a valid mobile number'),
+  nrcNumber: z.string().min(1, 'NRC number is required'),
+});
+
+const step2Schema = z
+  .object({
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+        'Password must contain uppercase, lowercase, and number',
+      ),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords don&apos;t match',
+    path: ['confirmPassword'],
+  });
+
+type Step1Data = z.infer<typeof step1Schema>;
+type Step2Data = z.infer<typeof step2Schema>;
+
+export default function RegisterScreen() {
+  const [currentStep, setCurrentStep] = useState(1);
+  const [step1Data, setStep1Data] = useState<Step1Data | null>(null);
+  const { register, isLoading } = useAuthStore();
+
+  const step1Form = useForm<Step1Data>({
+    resolver: zodResolver(step1Schema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      mobileNumber: '',
+      nrcNumber: '',
+    },
+  });
+
+  const step2Form = useForm<Step2Data>({
+    resolver: zodResolver(step2Schema),
+    defaultValues: {
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  const onStep1Submit = (data: Step1Data) => {
+    setStep1Data(data);
+    setCurrentStep(2);
+  };
+
+  const onStep2Submit = async (data: Step2Data) => {
+    if (!step1Data) return;
+
+    try {
+      const registrationData = {
+        ...step1Data,
+        password: data.password,
+        confirmPassword: data.confirmPassword,
+      };
+
+      const response = await register(registrationData);
+      if (response.success) router.replace('/(auth)/login');
+    } catch {
+      Alert.alert('Registration Failed', 'Please try again.');
+    }
+  };
+
+  const goBack = () => {
+    if (currentStep === 1) {
+      router.back();
+    } else {
+      setCurrentStep(1);
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
+      {/* Header */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: 20,
+          paddingVertical: 16,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.gray[200],
+        }}
+      >
+        <TouchableOpacity onPress={goBack} style={{ marginRight: 16 }}>
+          <ChevronLeft size={24} color={colors.gray[600]} />
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text
+            style={{
+              fontSize: 18,
+              fontWeight: '600',
+              color: colors.gray[900],
+            }}
+          >
+            Create Account
+          </Text>
+          <Text
+            style={{
+              fontSize: 14,
+              color: colors.gray[500],
+            }}
+          >
+            Step {currentStep} of 2
+          </Text>
+        </View>
+      </View>
+
+      {/* Progress Bar */}
+      <View
+        style={{
+          height: 4,
+          backgroundColor: colors.gray[200],
+          marginHorizontal: 20,
+          marginVertical: 16,
+          borderRadius: 2,
+        }}
+      >
+        <View
+          style={{
+            height: '100%',
+            width: `${(currentStep / 2) * 100}%`,
+            backgroundColor: colors.primary[500],
+            borderRadius: 2,
+          }}
+        />
+      </View>
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
+      >
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 20 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {currentStep === 1 ? (
+            <Card>
+              <Text
+                style={{
+                  fontSize: 20,
+                  fontWeight: '600',
+                  color: colors.gray[900],
+                  marginBottom: 8,
+                }}
+              >
+                Personal Information
+              </Text>
+              <Text
+                style={{
+                  fontSize: 14,
+                  color: colors.gray[600],
+                  marginBottom: 24,
+                }}
+              >
+                Please provide your personal details
+              </Text>
+
+              <Controller
+                control={step1Form.control}
+                name="firstName"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="First Name"
+                    placeholder="Enter your first name"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={step1Form.formState.errors.firstName?.message}
+                  />
+                )}
+              />
+
+              <Controller
+                control={step1Form.control}
+                name="lastName"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Last Name"
+                    placeholder="Enter your last name"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={step1Form.formState.errors.lastName?.message}
+                  />
+                )}
+              />
+
+              <Controller
+                control={step1Form.control}
+                name="email"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Email Address"
+                    placeholder="Enter your email"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={step1Form.formState.errors.email?.message}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                )}
+              />
+
+              <Controller
+                control={step1Form.control}
+                name="mobileNumber"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Mobile Number"
+                    placeholder="+260 977 123 456"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={step1Form.formState.errors.mobileNumber?.message}
+                    keyboardType="phone-pad"
+                  />
+                )}
+              />
+
+              <Controller
+                control={step1Form.control}
+                name="nrcNumber"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="NRC Number"
+                    placeholder="123456/78/9"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={step1Form.formState.errors.nrcNumber?.message}
+                  />
+                )}
+              />
+
+              <Button onPress={step1Form.handleSubmit(onStep1Submit)}>
+                Continue
+              </Button>
+            </Card>
+          ) : (
+            <Card>
+              <Text
+                style={{
+                  fontSize: 20,
+                  fontWeight: '600',
+                  color: colors.gray[900],
+                  marginBottom: 8,
+                }}
+              >
+                Create Password
+              </Text>
+              <Text
+                style={{
+                  fontSize: 14,
+                  color: colors.gray[600],
+                  marginBottom: 24,
+                }}
+              >
+                Choose a strong password for your account
+              </Text>
+
+              <Controller
+                control={step2Form.control}
+                name="password"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Password"
+                    placeholder="Enter your password"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={step2Form.formState.errors.password?.message}
+                    secureTextEntry
+                  />
+                )}
+              />
+
+              <Controller
+                control={step2Form.control}
+                name="confirmPassword"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Confirm Password"
+                    placeholder="Confirm your password"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={step2Form.formState.errors.confirmPassword?.message}
+                    secureTextEntry
+                  />
+                )}
+              />
+
+              <Button
+                onPress={step2Form.handleSubmit(onStep2Submit)}
+                isLoading={isLoading}
+              >
+                Create Account
+              </Button>
+            </Card>
+          )}
+
+          {/* Login Link */}
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'center',
+              alignItems: 'center',
+              marginTop: 24,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 14,
+                color: colors.gray[600],
+                marginRight: 4,
+              }}
+            >
+              Already have an account?
+            </Text>
+            <Button variant="link" onPress={() => router.push('/(auth)/login')}>
+              Sign In
+            </Button>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
