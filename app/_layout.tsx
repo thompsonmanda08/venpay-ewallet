@@ -7,12 +7,12 @@ import {
 } from '@expo-google-fonts/inter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Redirect, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { ThemeProvider, useTheme } from '@/components/providers/theme-provider';
+import { ThemeProvider } from '@/components/providers/theme-provider';
 import ToastContainer from '@/components/ui/toast-container';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import SplashScreenView from '@/components/SplashScreen';

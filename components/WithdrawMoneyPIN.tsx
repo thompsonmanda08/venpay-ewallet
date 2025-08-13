@@ -7,14 +7,12 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   Platform,
-  ScrollView,
   KeyboardAvoidingView,
   Keyboard,
 } from 'react-native';
 
 import { colors } from '@/constants/colors';
 import { z } from 'zod';
-import { Ionicons } from '@expo/vector-icons';
 import DialpadPin from './DialPadPin';
 import DialpadKeypad from './DialPadKeypad';
 import { useNavigation } from '@react-navigation/native';
@@ -117,10 +115,13 @@ export const PINModal: React.FC<PINModalProps> = ({
 
                 <DialpadKeypad
                   onComplete={(code) => {
+
+                    
                     updateConfirmPIN?.({
                       pin: code.join(''),
                       isConfirmed: true,
                     });
+                    
                     setCode([]);
                     onClose();
                   }}

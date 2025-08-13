@@ -1,24 +1,14 @@
 import { Tabs, Redirect } from 'expo-router';
-import {
-  CreditCardIcon,
-  FolderOpen,
-  HistoryIcon,
-  HomeIcon,
-  ListChecks,
-  User,
-  UserIcon,
-  ZapIcon,
-} from 'lucide-react-native';
-import { Platform, View } from 'react-native';
+import { HistoryIcon, HomeIcon, UserIcon, ZapIcon } from 'lucide-react-native';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { useAuthStore } from '@/stores/authStore';
-import { colors, primary } from '@/constants/colors';
+import { colors } from '@/constants/colors';
 
 import { useTheme } from '@/components/providers/theme-provider';
-import { cn } from '@/lib/utils';
 
 export default function AppLayout() {
   useFrameworkReady();

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, StyleSheet, Dimensions, Platform } from 'react-native';
+import { View, StyleSheet, Dimensions } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, {
   useSharedValue,
@@ -11,7 +11,7 @@ import Animated, {
   interpolate,
   Extrapolate,
 } from 'react-native-reanimated';
-import { colors, primary } from '@/constants/colors';
+import { primary } from '@/constants/colors';
 import images from '@/constants/images';
 import { StatusBar } from 'expo-status-bar';
 
@@ -180,7 +180,7 @@ export default function SplashScreenView({
 
         {/* Text logo */}
         <AnimatedImage
-          source={images.textLogo}
+          source={images.fullWordmark}
           style={[styles.textImage, animatedTextStyle]}
           contentFit="contain"
         />

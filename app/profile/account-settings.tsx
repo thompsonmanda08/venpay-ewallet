@@ -24,7 +24,7 @@ import {
   MessageSquare,
 } from 'lucide-react-native';
 
-import { colors } from '@/constants/colors';
+import { colors, primary } from '@/constants/colors';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
@@ -100,13 +100,13 @@ export default function AccountSettingsScreen() {
             width: 40,
             height: 40,
             borderRadius: 20,
-            backgroundColor: colors.primary[100],
+            backgroundColor: primary[100],
             justifyContent: 'center',
             alignItems: 'center',
             marginRight: 16,
           }}
         >
-          <Icon size={20} color={colors.primary[500]} />
+          <Icon size={20} color={primary[500]} />
         </View>
         <View style={{ flex: 1 }}>
           <Text
@@ -136,7 +136,7 @@ export default function AccountSettingsScreen() {
             onValueChange={(newValue) => onPress && onPress()}
             trackColor={{
               false: colors.gray[300],
-              true: colors.primary[500],
+              true: primary[500],
             }}
             thumbColor={colors.white}
           />
@@ -215,7 +215,7 @@ export default function AccountSettingsScreen() {
       <Stack.Screen
         options={{
           title: 'Account Settings',
-          headerStyle: { backgroundColor: colors.primary[500] },
+          headerStyle: { backgroundColor: primary[500] },
           headerTintColor: colors.white,
           headerTitleStyle: { fontWeight: 'bold' },
           headerLeft: () => (

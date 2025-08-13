@@ -2,19 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import {
-  ArrowLeft,
-  CreditCard,
-  Building2,
-  Smartphone,
-  MapPin,
-  ChevronRight,
-} from 'lucide-react-native';
+import { ArrowLeft, CreditCard, Smartphone, MapPin } from 'lucide-react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useWalletStore } from '@/stores/walletStore';
-import { colors, primary } from '@/constants/colors';
+import { colors } from '@/constants/colors';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';

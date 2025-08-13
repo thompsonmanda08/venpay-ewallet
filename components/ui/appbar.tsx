@@ -1,12 +1,11 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Bell, ArrowLeft } from 'lucide-react-native';
-import { navigate } from 'expo-router/build/global-state/routing';
 import { useNavigation } from '@react-navigation/native';
 import { cn } from '@/lib/utils';
-import { gary } from '@/constants/colors';
+import { colors } from '@/constants/colors';
 
 interface AppBarProps {
   title: string;
@@ -55,7 +54,7 @@ export default function AppBar({
               }
             }}
           >
-            <ArrowLeft size={24} color={gary[800]} />
+            <ArrowLeft size={24} color={colors.gray[700]} />
           </TouchableOpacity>
         )}
 

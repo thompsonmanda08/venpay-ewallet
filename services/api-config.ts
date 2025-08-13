@@ -15,6 +15,9 @@ export type RequestType = AxiosRequestConfig & {
 export const apiClient = axios.create({
   baseURL: BASE_URL,
   timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
 }) as AxiosInstance;
 
 // Add response interceptor for error handling

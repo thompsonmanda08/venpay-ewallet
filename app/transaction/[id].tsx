@@ -1,12 +1,11 @@
 import React, { useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, router, Redirect } from 'expo-router';
-import { ArrowLeft, Share2, Download } from 'lucide-react-native';
+import { router, Redirect } from 'expo-router';
+import { ArrowLeft, Share2 } from 'lucide-react-native';
 
 import { colors } from '@/constants/colors';
 import { Card } from '@/components/ui/card';
-import { Spinner } from '@/components/ui/spinner';
 import { cn, formatCurrency } from '@/lib/utils';
 import { useWalletStore } from '@/stores/walletStore';
 import { Button } from '@/components/ui/button';

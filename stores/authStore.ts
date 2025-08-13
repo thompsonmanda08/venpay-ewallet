@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { apiClient, handleError, successResponse } from '@/services/api-config';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { notify } from '@/components/ui/toast-container';
+import { capitalize } from '@/lib/utils';
 
 type AuthState = {
   isLoading: boolean;
@@ -61,7 +62,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       notify({
         title: 'Registration Error',
-        message: `${err.message} - Please try again`,
+        message: `${err.message}`,
         duration: 2000,
         type: 'error',
       });
@@ -95,7 +96,15 @@ export const useAuthStore = create<AuthState>((set) => ({
       return successResponse(response.data);
     } catch (error) {
       set({ isAuthenticated: false });
-      return handleError(error, 'POST', '/login');
+
+      const err = handleError(error, 'POST', '/login');
+      notify({
+        title: 'Login Error',
+        message: capitalize(err.message),
+        duration: 6000,
+        type: 'error',
+      });
+      return err;
     } finally {
       set({ isLoading: false });
     }
@@ -113,7 +122,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: async () => {
     await deleteSession();
     set({ user: null, isAuthenticated: false });
-    router.push('/');
+    router.replace('/(auth)/login');
   },
 }));
 

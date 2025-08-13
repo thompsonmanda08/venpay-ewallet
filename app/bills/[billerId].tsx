@@ -13,7 +13,7 @@ import { ArrowLeft, Info } from 'lucide-react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { colors } from '@/constants/colors';
+import { colors, primary } from '@/constants/colors';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -270,7 +270,7 @@ export default function BillPaymentScreen() {
                   style={{
                     fontSize: 20,
                     fontWeight: 'bold',
-                    color: colors.primary[500],
+                    color: primary[500],
                   }}
                 >
                   ZMW {formData.amount}

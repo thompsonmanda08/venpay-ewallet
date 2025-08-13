@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useAuthStore } from '@/stores/authStore';
-import { colors } from '@/constants/colors';
+import { colors, primary } from '@/constants/colors';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -127,13 +127,13 @@ export default function PersonalInfoScreen() {
             width: 40,
             height: 40,
             borderRadius: 20,
-            backgroundColor: colors.primary[100],
+            backgroundColor: primary[100],
             justifyContent: 'center',
             alignItems: 'center',
             marginRight: 16,
           }}
         >
-          <Icon size={20} color={colors.primary[500]} />
+          <Icon size={20} color={primary[500]} />
         </View>
         <View style={{ flex: 1 }}>
           <Text
@@ -180,7 +180,7 @@ export default function PersonalInfoScreen() {
       <Stack.Screen
         options={{
           title: 'Personal Information',
-          headerStyle: { backgroundColor: colors.primary[500] },
+          headerStyle: { backgroundColor: primary[500] },
           headerTintColor: colors.white,
           headerTitleStyle: { fontWeight: 'bold' },
           headerLeft: () => (

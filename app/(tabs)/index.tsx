@@ -33,8 +33,6 @@ import { TransactionItem } from '@/components/TransactionItem';
 import { SendMoneyForm } from '@/components/SendMoneyModal';
 import { Transaction, User } from '@/types';
 import { EmptyState } from '@/components/EmptyState';
-import { PINModal } from '@/components/WithdrawMoneyPIN';
-import { MAX_PIN_LENGTH } from '@/constants';
 
 export default function HomeScreen() {
   const queryClient = useQueryClient();
@@ -374,7 +372,7 @@ export default function HomeScreen() {
               <Text
                 style={{
                   fontSize: 14,
-                  color: colors.primary[500],
+                  color: primary[500],
                   fontWeight: '500',
                 }}
               >

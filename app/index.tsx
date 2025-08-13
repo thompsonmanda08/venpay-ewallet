@@ -91,7 +91,7 @@ export default function App() {
             </View>
 
             <View className="flex-row gap-1 items-center mt-6 mb-2">
-              <Text className="text-foreground/50 text-xl  leading-8 text-center font-seriff italic ">
+              <Text className="text-foreground/50 text-xl  leading-8 text-center italic ">
                 Powered by
               </Text>
               <Image

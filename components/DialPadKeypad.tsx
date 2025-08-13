@@ -7,7 +7,6 @@ import {
 } from 'react-native';
 import React, { Dispatch } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { set } from 'react-hook-form';
 
 const DialpadKeypad = ({
   dialPadContent,

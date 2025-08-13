@@ -9,23 +9,22 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Navigator, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ChevronLeft } from 'lucide-react-native';
 import { useAuthStore } from '@/stores/authStore';
-import { colors } from '@/constants/colors';
+import { colors, primary } from '@/constants/colors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
 import { useNavigation } from '@react-navigation/native';
 import { MAX_PIN_LENGTH } from '@/constants';
 
 const step1Schema = z.object({
   first_name: z.string().min(2, 'First name must be at least 2 characters'),
   last_name: z.string().min(2, 'Last name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
+  email: z.string().email('Please enter a valid email address').optional(),
   phone: z
     .string()
     .min(1, 'Mobile number is required')
@@ -63,7 +62,7 @@ const step3Schema = z
       .max(MAX_PIN_LENGTH, 'PIN must be 5 characters'),
   })
   .refine((data) => data.PIN1 === data.PIN2, {
-    message: 'PINs don&apos;t match',
+    message: "PINs don't match",
     path: ['PIN2'],
   });
 
@@ -188,7 +187,7 @@ export default function RegisterScreen() {
           style={{
             height: '100%',
             width: `${(currentStep / 2) * 100}%`,
-            backgroundColor: colors.primary[500],
+            backgroundColor: primary[500],
             borderRadius: 2,
           }}
         />
@@ -408,7 +407,7 @@ export default function RegisterScreen() {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                       label="Confirm PIN"
-                      placeholder="Confirm your OIN"
+                      placeholder="Confirm your PIN"
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}

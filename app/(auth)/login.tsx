@@ -16,10 +16,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { useAuthStore } from '@/stores/authStore';
-import { colors } from '@/constants/colors';
+import { colors, primary } from '@/constants/colors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
 import images from '@/constants/images';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -58,6 +57,8 @@ export default function LoginScreen() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
+    console.log('Logging in...:', data);
+
     try {
       const response = await login(data);
       queryClient.invalidateQueries();
@@ -91,7 +92,7 @@ export default function LoginScreen() {
                 style={{
                   fontSize: 32,
                   fontWeight: 'bold',
-                  color: colors.primary[500],
+                  color: colors.primary,
                   marginBottom: 8,
                 }}
               >
@@ -149,7 +150,7 @@ export default function LoginScreen() {
                 <Text
                   style={{
                     fontSize: 14,
-                    color: colors.primary[500],
+                    color: primary[500],
                     fontWeight: '500',
                   }}
                 >

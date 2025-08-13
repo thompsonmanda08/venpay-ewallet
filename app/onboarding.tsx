@@ -1,4 +1,4 @@
-import React, { useState, useRef, use } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,13 +8,14 @@ import {
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Redirect, router, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 
 import { mockOnboardingSteps } from '@/constants/mockData';
-import { colors } from '@/constants/colors';
+import { colors, primary } from '@/constants/colors';
 import { Button } from '@/components/ui/button';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from '@/stores/authStore';
+import images from '@/constants/images';
 
 const { width } = Dimensions.get('window');
 
@@ -35,17 +36,17 @@ export default function OnboardingScreen() {
       });
     } else {
       // Set onboarding completed in AsyncStorage
-      router.replace('/');
       setOnboardingComplete(true);
       await AsyncStorage.setItem('isOnboardingComplete', 'true');
+      router.replace('/');
     }
   };
 
   const handleSkip = async () => {
-    router.replace('/');
     // Set onboarding completed in AsyncStorage
     setOnboardingComplete(true);
     await AsyncStorage.setItem('isOnboardingComplete', 'true');
+    router.replace('/');
   };
 
   const handleScroll = (event: any) => {
@@ -71,15 +72,20 @@ export default function OnboardingScreen() {
             paddingVertical: 16,
           }}
         >
-          <Text
+          {/* <Text
             style={{
               fontSize: 24,
               fontWeight: 'bold',
-              color: colors.primary[500],
+              color: primary[500],
             }}
           >
             ZeWallet
-          </Text>
+          </Text> */}
+          <Image
+            source={images.wordmark}
+            className="w-[180px] h-[90px] mb-[calc(100%-90px)] z-50 rounded-b-md"
+            resizeMode="contain"
+          />
           <TouchableOpacity onPress={handleSkip}>
             <Text
               style={{
@@ -167,9 +173,7 @@ export default function OnboardingScreen() {
                   height: 8,
                   borderRadius: 4,
                   backgroundColor:
-                    currentIndex === index
-                      ? colors.primary[500]
-                      : colors.gray[300],
+                    currentIndex === index ? colors.primary : colors.gray[300],
                   marginHorizontal: 4,
                 }}
               />

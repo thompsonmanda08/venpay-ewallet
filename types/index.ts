@@ -126,7 +126,7 @@ export type OnboardingStep = {
 export type RegistrationData = {
   first_name: string;
   last_name: string;
-  email: string;
+  email?: string;
   phone: string;
   identification_no: string;
   frontAttachment?: string;

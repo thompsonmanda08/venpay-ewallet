@@ -1,6 +1,5 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../constants/colors';
+import { Image, Text, View } from 'react-native';
 import images from '@/constants/images';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';

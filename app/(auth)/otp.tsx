@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { useAuthStore } from '@/stores/authStore';
-import { colors } from '@/constants/colors';
+import { colors, primary } from '@/constants/colors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -40,7 +40,7 @@ export default function LoginScreen() {
   const onSubmit = async (data: LoginFormData) => {
     try {
       await login(data);
-      router.replace('/transfer');
+      // router.replace('/transfer');
     } catch {
       Alert.alert('Login Failed', 'Invalid credentials. Please try again.');
     }
@@ -60,7 +60,7 @@ export default function LoginScreen() {
               style={{
                 fontSize: 32,
                 fontWeight: 'bold',
-                color: colors.primary[500],
+                color: primary[500],
                 marginBottom: 8,
               }}
             >
@@ -118,7 +118,7 @@ export default function LoginScreen() {
               <Text
                 style={{
                   fontSize: 14,
-                  color: colors.primary[500],
+                  color: primary[500],
                   fontWeight: '500',
                 }}
               >

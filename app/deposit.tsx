@@ -2,18 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import {
-  ArrowLeft,
-  CreditCard,
-  Building2,
-  Smartphone,
-  MapPin,
-  ChevronRight,
-} from 'lucide-react-native';
-import { useForm, Controller, set } from 'react-hook-form';
+import { ArrowLeft, Smartphone, ChevronRight } from 'lucide-react-native';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { colors } from '@/constants/colors';
+import { colors, primary } from '@/constants/colors';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -500,8 +493,8 @@ export default function DepositScreen() {
                     paddingVertical: 8,
                     borderRadius: 20,
                     borderWidth: 1,
-                    borderColor: colors.primary[100],
-                    backgroundColor: colors.primary[50],
+                    borderColor: primary[100],
+                    backgroundColor: primary[50],
                   }}
                   onPress={() => {
                     setAmountValue('amount', amount.toString());
@@ -511,7 +504,7 @@ export default function DepositScreen() {
                     style={{
                       fontSize: 14,
                       fontWeight: '500',
-                      color: colors.primary[600],
+                      color: primary[600],
                     }}
                   >
                     {amount}
@@ -810,7 +803,7 @@ export default function DepositScreen() {
                 />
                 <View
                   style={{
-                    backgroundColor: colors.primary[50],
+                    backgroundColor: primary[50],
                     padding: 16,
                     borderRadius: 8,
                     marginBottom: 20,
@@ -819,7 +812,7 @@ export default function DepositScreen() {
                   <Text
                     style={{
                       fontSize: 14,
-                      color: colors.primary[700],
+                      color: primary[700],
                       fontWeight: '500',
                       marginBottom: 8,
                     }}
@@ -829,7 +822,7 @@ export default function DepositScreen() {
                   <Text
                     style={{
                       fontSize: 14,
-                      color: colors.primary[600],
+                      color: primary[600],
                       lineHeight: 20,
                     }}
                   >

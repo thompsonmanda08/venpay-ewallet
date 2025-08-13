@@ -1,4 +1,10 @@
-import { Building2, Smartphone, User, X } from 'lucide-react-native';
+import {
+  Building2,
+  Smartphone,
+  User,
+  WalletIcon,
+  X,
+} from 'lucide-react-native';
 import React, { useState, useEffect } from 'react';
 import {
   Text,
@@ -15,7 +21,7 @@ import {
   StyleSheet,
 } from 'react-native';
 
-import { colors } from '@/constants/colors';
+import { colors, primary } from '@/constants/colors';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
@@ -72,7 +78,9 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
   onClose,
   initialValues,
 }) => {
-  const [transferType, setTransferType] = useState<'wallet' | 'bank'>('wallet');
+  const [transferType, setTransferType] = useState<
+    'wallet' | 'bank' | 'mobile'
+  >('wallet');
   const [lookupResult, setLookupResult] = useState<any>(null);
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [lookupError, setLookupError] = useState<string>('');
@@ -337,7 +345,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
               >
                 <View className="py-6 relative border-b border-border dark:border-dark-border">
                   <Text className="text-lg font-semibold text-foreground dark:text-dark-foreground px-4 text-center">
-                    {initialValues ? 'Edit List' : 'Create New List'}
+                    Send Money
                   </Text>
                   <TouchableOpacity
                     className="absolute right-4 top-4 p-2"
@@ -371,11 +379,11 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                           borderWidth: 2,
                           borderColor:
                             transferType === 'wallet'
-                              ? colors.primary[500]
+                              ? primary[500]
                               : colors.gray[200],
                           backgroundColor:
                             transferType === 'wallet'
-                              ? colors.primary[50]
+                              ? primary[50]
                               : colors.white,
                         }}
                         onPress={() => {
@@ -384,11 +392,11 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                           setLookupError('');
                         }}
                       >
-                        <Smartphone
+                        <WalletIcon
                           size={20}
                           color={
                             transferType === 'wallet'
-                              ? colors.primary[500]
+                              ? primary[500]
                               : colors.gray[500]
                           }
                         />
@@ -399,7 +407,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                             fontWeight: '500',
                             color:
                               transferType === 'wallet'
-                                ? colors.primary[500]
+                                ? primary[500]
                                 : colors.gray[700],
                           }}
                         >
@@ -415,12 +423,57 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                           borderRadius: 8,
                           borderWidth: 2,
                           borderColor:
+                            transferType === 'mobile'
+                              ? primary[500]
+                              : colors.gray[200],
+                          backgroundColor:
+                            transferType === 'mobile'
+                              ? primary[50]
+                              : colors.white,
+                        }}
+                        onPress={() => {
+                          setTransferType('mobile');
+                          setLookupResult(null);
+                          setLookupError('');
+                        }}
+                      >
+                        <Smartphone
+                          size={20}
+                          color={
+                            transferType === 'mobile'
+                              ? primary[500]
+                              : colors.gray[500]
+                          }
+                        />
+                        <Text
+                          style={{
+                            marginLeft: 8,
+                            fontSize: 14,
+                            fontWeight: '500',
+                            color:
+                              transferType === 'mobile'
+                                ? primary[500]
+                                : colors.gray[700],
+                          }}
+                        >
+                          MoMo
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={{
+                          flex: 1,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          padding: 16,
+                          borderRadius: 8,
+                          borderWidth: 2,
+                          borderColor:
                             transferType === 'bank'
-                              ? colors.primary[500]
+                              ? primary[500]
                               : colors.gray[200],
                           backgroundColor:
                             transferType === 'bank'
-                              ? colors.primary[50]
+                              ? primary[50]
                               : colors.white,
                         }}
                         onPress={() => {
@@ -433,7 +486,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                           size={20}
                           color={
                             transferType === 'bank'
-                              ? colors.primary[500]
+                              ? primary[500]
                               : colors.gray[500]
                           }
                         />
@@ -444,7 +497,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                             fontWeight: '500',
                             color:
                               transferType === 'bank'
-                                ? colors.primary[500]
+                                ? primary[500]
                                 : colors.gray[700],
                           }}
                         >
@@ -463,19 +516,24 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                         <View>
                           <Input
                             label={
-                              transferType === 'wallet'
+                              transferType === 'wallet' ||
+                              transferType === 'mobile'
                                 ? 'Mobile Number'
                                 : 'Account Number'
                             }
                             placeholder={
-                              transferType === 'wallet'
+                              transferType === 'wallet' ||
+                              transferType === 'mobile'
                                 ? '+260 977 123 456'
                                 : 'Enter account number'
                             }
                             value={value}
                             onChangeText={(text) => {
                               onChange(text);
-                              if (transferType === 'wallet') {
+                              if (
+                                transferType === 'wallet' ||
+                                transferType === 'mobile'
+                              ) {
                                 // Clear previous timer
                                 if (lookupTimer) {
                                   clearTimeout(lookupTimer);
@@ -490,92 +548,98 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                             onBlur={onBlur}
                             error={errors.recipient?.message}
                             keyboardType={
-                              transferType === 'wallet'
+                              transferType === 'wallet' ||
+                              transferType === 'mobile'
                                 ? 'phone-pad'
                                 : 'default'
                             }
                             rightIcon={
-                              transferType === 'wallet' && isLookingUp ? (
+                              (transferType === 'wallet' ||
+                                transferType === 'mobile') &&
+                              isLookingUp ? (
                                 <Spinner size="small" />
                               ) : null
                             }
                           />
 
                           {/* Recipient Verification - Simple Display */}
-                          {transferType === 'wallet' && lookupResult && (
-                            <View
-                              style={{
-                                backgroundColor: colors.primary[50],
-                                borderRadius: 8,
-                                padding: 16,
-                                marginTop: 8,
-                                marginBottom: 16,
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                borderWidth: 1,
-                                borderColor: colors.primary[200],
-                              }}
-                            >
-                              <UserAvatar
-                                name={`${lookupResult.first_name} ${lookupResult.last_name}`}
-                                imageUrl={lookupResult.profile_image}
-                                size={48}
-                              />
-                              <View style={{ marginLeft: 16, flex: 1 }}>
-                                <Text
-                                  style={{
-                                    fontSize: 12,
-                                    color: colors.gray[600],
-                                    marginBottom: 2,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: 0.5,
-                                  }}
-                                >
-                                  SENDING TO
-                                </Text>
-                                <Text
-                                  style={{
-                                    fontSize: 18,
-                                    fontWeight: '700',
-                                    color: colors.gray[900],
-                                    marginBottom: 2,
-                                  }}
-                                >
-                                  {lookupResult.first_name}{' '}
-                                  {lookupResult.last_name}
-                                </Text>
-                                <Text
-                                  style={{
-                                    fontSize: 14,
-                                    color: colors.gray[600],
-                                  }}
-                                >
-                                  {lookupResult.phone}
-                                </Text>
-                              </View>
+                          {(transferType === 'wallet' ||
+                            transferType === 'mobile') &&
+                            lookupResult && (
                               <View
                                 style={{
-                                  backgroundColor: colors.success,
-                                  borderRadius: 20,
-                                  paddingHorizontal: 12,
-                                  paddingVertical: 6,
+                                  backgroundColor: primary[50],
+                                  borderRadius: 8,
+                                  padding: 16,
+                                  marginTop: 8,
+                                  marginBottom: 16,
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  borderWidth: 1,
+                                  borderColor: primary[200],
                                 }}
                               >
-                                <Text
+                                <UserAvatar
+                                  name={`${lookupResult.first_name} ${lookupResult.last_name}`}
+                                  imageUrl={lookupResult.profile_image}
+                                  size={48}
+                                />
+                                <View style={{ marginLeft: 16, flex: 1 }}>
+                                  <Text
+                                    style={{
+                                      fontSize: 12,
+                                      color: colors.gray[600],
+                                      marginBottom: 2,
+                                      textTransform: 'uppercase',
+                                      letterSpacing: 0.5,
+                                    }}
+                                  >
+                                    SENDING TO
+                                  </Text>
+                                  <Text
+                                    style={{
+                                      fontSize: 18,
+                                      fontWeight: '700',
+                                      color: colors.gray[900],
+                                      marginBottom: 2,
+                                    }}
+                                  >
+                                    {lookupResult.first_name}{' '}
+                                    {lookupResult.last_name}
+                                  </Text>
+                                  <Text
+                                    style={{
+                                      fontSize: 14,
+                                      color: colors.gray[600],
+                                    }}
+                                  >
+                                    {lookupResult.phone}
+                                  </Text>
+                                </View>
+                                <View
                                   style={{
-                                    fontSize: 12,
-                                    color: colors.white,
-                                    fontWeight: '600',
+                                    backgroundColor: colors.success,
+                                    borderRadius: 20,
+                                    paddingHorizontal: 12,
+                                    paddingVertical: 6,
                                   }}
                                 >
-                                  ✓ VERIFIED
-                                </Text>
+                                  <Text
+                                    style={{
+                                      fontSize: 12,
+                                      color: colors.white,
+                                      fontWeight: '600',
+                                    }}
+                                  >
+                                    ✓ VERIFIED
+                                  </Text>
+                                </View>
                               </View>
-                            </View>
-                          )}
+                            )}
 
                           {/* Error State */}
-                          {transferType === 'wallet' &&
+                          {(transferType === 'wallet' ||
+                            transferType === 'mobile') &&
                             lookupError &&
                             !isLookingUp && (
                               <View
@@ -675,13 +739,13 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                               width: 40,
                               height: 40,
                               borderRadius: 20,
-                              backgroundColor: colors.primary[100],
+                              backgroundColor: primary[100],
                               justifyContent: 'center',
                               alignItems: 'center',
                               marginRight: 12,
                             }}
                           >
-                            <User size={20} color={colors.primary[500]} />
+                            <User size={20} color={primary[500]} />
                           </View>
                           <Text
                             style={{
