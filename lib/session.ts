@@ -6,6 +6,10 @@ import {
   USER_SESSION,
   SESSION_TIME_STAMP,
   SESSION_EXPIRES_IN,
+  PROFILE_CACHE,
+  PROFILE_CACHE_TIMESTAMP,
+  WALLET_CACHE,
+  WALLET_CACHE_TIMESTAMP,
 } from '@/constants';
 import { User } from '@/types';
 import { handleError } from '@/services/api-config';
@@ -117,6 +121,10 @@ export async function deleteSession() {
     await SecureStore.deleteItemAsync(SESSION_TIME_STAMP);
     await SecureStore.deleteItemAsync(USER_SESSION);
     await SecureStore.deleteItemAsync(SESSION_EXPIRES_IN);
+    await SecureStore.deleteItemAsync(PROFILE_CACHE);
+    await SecureStore.deleteItemAsync(PROFILE_CACHE_TIMESTAMP);
+    await SecureStore.deleteItemAsync(WALLET_CACHE);
+    await SecureStore.deleteItemAsync(WALLET_CACHE_TIMESTAMP);
     return true;
   } catch (error) {
     console.error('Failed to clear session:', error);

@@ -14,38 +14,44 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   size = 40,
 }) => {
   const [imageError, setImageError] = useState(false);
-  
+
   const fallbackUri = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1c2670&color=ffffff&size=${size}`;
-  const uri = imageUrl && !imageError ? imageUrl : fallbackUri;
+  // const uri = imageUrl && !imageError ? imageUrl : fallbackUri;
+  const uri = imageUrl || fallbackUri;
 
   const getInitials = (name: string) => {
     return name
       .split(' ')
-      .map(word => word.charAt(0))
+      .map((word) => word.charAt(0))
       .join('')
       .toUpperCase()
       .slice(0, 2);
   };
 
   return (
-    <View style={[
-      styles.container,
-      { width: size, height: size, borderRadius: size / 2 },
-    ]}>
-      <Image
-        source={{ uri }}
-        style={[
-          styles.avatar,
-          { width: size, height: size, borderRadius: size / 2 },
-        ]}
-        onError={() => setImageError(true)}
-        onLoad={() => setImageError(false)}
-      />
-      {imageError && (
-        <View style={[
-          styles.avatarFallback,
-          { width: size, height: size, borderRadius: size / 2 },
-        ]}>
+    <View
+      style={[
+        styles.container,
+        { width: size, height: size, borderRadius: size / 2 },
+      ]}
+    >
+      {imageUrl ? (
+        <Image
+          source={{ uri }}
+          style={[
+            styles.avatar,
+            { width: size, height: size, borderRadius: size / 2 },
+          ]}
+          onError={() => setImageError(true)}
+          onLoad={() => setImageError(false)}
+        />
+      ) : (
+        <View
+          style={[
+            styles.avatarFallback,
+            { width: size, height: size, borderRadius: size / 2 },
+          ]}
+        >
           <Text style={[styles.initials, { fontSize: size * 0.4 }]}>
             {getInitials(name)}
           </Text>

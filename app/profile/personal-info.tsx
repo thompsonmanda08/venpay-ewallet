@@ -24,17 +24,20 @@ import { colors } from '@/constants/colors';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { UserAvatar } from '@/components/UserAvatar';
-import { useUserProfile, useInvalidateProfile } from '@/services/account-services';
+import {
+  useUserProfile,
+  useInvalidateProfile,
+} from '@/services/account-services';
 import { Spinner } from '@/components/ui/spinner';
 
 export default function PersonalInfoScreen() {
   const { user: currentUser, updateUser, setUser } = useAuthStore();
   const { data: userProfile, isLoading } = useUserProfile();
   const invalidateProfile = useInvalidateProfile();
-  
+
   // Use fresh profile data if available, fallback to current user
   const user = userProfile?.data || currentUser;
-  
+
   // Update local state when fresh profile data is received
   React.useEffect(() => {
     if (userProfile?.data && userProfile.data !== currentUser) {
@@ -182,7 +185,7 @@ export default function PersonalInfoScreen() {
           headerTitleStyle: { fontWeight: 'bold' },
           headerLeft: () => (
             <TouchableOpacity onPress={() => router.back()}>
-              <ArrowLeft size={24} color={colors.white} />
+              <ArrowLeft size={24} color={colors.primary} />
             </TouchableOpacity>
           ),
           headerRight: () => (
@@ -196,18 +199,59 @@ export default function PersonalInfoScreen() {
               }}
             >
               {isEditing ? (
-                <X size={24} color={colors.white} />
+                <X size={24} color={colors.primary} />
               ) : (
-                <Edit3 size={24} color={colors.white} />
+                <Edit3 size={24} color={colors.primary} />
               )}
             </TouchableOpacity>
           ),
         }}
       />
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
+      <ScrollView className="flex-1 " contentContainerStyle={{ padding: 24 }}>
+        {/* Header */}
+        <View className="flex-row mb-4 items-center justify-between">
+          <TouchableOpacity
+            className="p-4 flex gap-2 items-center flex-row"
+            onPress={() => router.back()}
+          >
+            <ArrowLeft size={24} color={colors.primary} />{' '}
+            <Text
+              style={{
+                fontSize: 16,
+                fontWeight: '600',
+                color: colors.gray[900],
+                marginBottom: 4,
+              }}
+            ></Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="p-4"
+            onPress={() => {
+              if (isEditing) {
+                handleCancel();
+              } else {
+                setIsEditing(true);
+              }
+            }}
+          >
+            {isEditing ? (
+              <X size={24} color={colors.primary} />
+            ) : (
+              <Edit3 size={24} color={colors.primary} />
+            )}
+          </TouchableOpacity>
+        </View>
         {isLoading && !user && (
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 100 }}>
+          <View
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingTop: 100,
+            }}
+          >
             <Spinner size="large" loadingText="Loading profile..." />
           </View>
         )}
@@ -244,10 +288,11 @@ export default function PersonalInfoScreen() {
               style={{
                 fontSize: 12,
                 fontWeight: '500',
+                borderColor: colors.primary,
                 color: user?.isVerified ? colors.success : colors.warning,
               }}
             >
-              {user?.isVerified ? 'Verified Account' : 'Pending Verification'}
+              {user?.isVerified ? 'Verified Account' : 'Upgrade KYC'}
             </Text>
           </View>
         </Card>
