@@ -21,6 +21,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import images from '@/constants/images';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useInvalidateProfile,
+  useInvalidateWallet,
+} from '@/services/account-services';
 
 const loginSchema = z.object({
   phone: z
@@ -33,6 +38,11 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
+  const queryClient = useQueryClient();
+
+  useInvalidateProfile();
+  useInvalidateWallet();
+
   const { login, isLoading } = useAuthStore();
 
   const {
@@ -50,7 +60,7 @@ export default function LoginScreen() {
   const onSubmit = async (data: LoginFormData) => {
     try {
       const response = await login(data);
-
+      queryClient.invalidateQueries();
       if (response.success) router.replace('/(tabs)');
     } catch {
       Alert.alert('Login Failed', 'Invalid credentials. Please try again.');

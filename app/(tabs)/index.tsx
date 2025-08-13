@@ -33,6 +33,8 @@ import { TransactionItem } from '@/components/TransactionItem';
 import { SendMoneyForm } from '@/components/SendMoneyModal';
 import { Transaction, User } from '@/types';
 import { EmptyState } from '@/components/EmptyState';
+import { PINModal } from '@/components/WithdrawMoneyPIN';
+import { MAX_PIN_LENGTH } from '@/constants';
 
 export default function HomeScreen() {
   const queryClient = useQueryClient();
@@ -183,7 +185,7 @@ export default function HomeScreen() {
                     marginBottom: 2,
                   }}
                 >
-                  {user?.first_name || 'Zampost'} {user?.last_name || 'User'}
+                  {user?.first_name} {user?.last_name}
                 </Text>
                 <Text
                   style={{

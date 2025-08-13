@@ -114,7 +114,7 @@ export default function BillsScreen() {
             ))}
 
             {/* Categories */}
-            <Text
+            {/* <Text
               style={{
                 fontSize: 18,
                 fontWeight: '600',
@@ -161,7 +161,7 @@ export default function BillsScreen() {
                   </TouchableOpacity>
                 ),
               )}
-            </View>
+            </View> */}
           </>
         )}
       </ScrollView>

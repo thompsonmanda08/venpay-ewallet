@@ -45,7 +45,7 @@ export default function HistoryScreen() {
   const { data: walletData } = useWallet(user?.user_id?.toString());
 
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(6);
+  const [limit, setLimit] = useState(7);
 
   // Date range filter with Start Date and End Date - 30 days (YYY-MM-DD)
   const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
@@ -215,29 +215,31 @@ export default function HistoryScreen() {
           </View>
         }
         ListFooterComponent={
-          <View className="flex-row bg-transparent items-center justify-center gap-2 my-4 mb-8">
-            <Button
-              size="sm"
-              variant="outline"
-              onPress={() => setPage(page - 1)}
-              disabled={page === 1}
-            >
-              <ChevronLeft size={24} color={colors.primary} />
-            </Button>
+          transactions.length > 0 ? (
+            <View className="flex-row bg-transparent items-center justify-center gap-2 my-4 mb-8">
+              <Button
+                size="sm"
+                variant="outline"
+                onPress={() => setPage(page - 1)}
+                disabled={page === 1}
+              >
+                <ChevronLeft size={24} color={colors.primary} />
+              </Button>
 
-            <Text className="text-gray-500 text-lg">
-              {page} of {transactionsResponse?.totalPages || 1}
-            </Text>
+              <Text className="text-gray-500 text-lg">
+                {page} of {transactionsResponse?.totalPages || 1}
+              </Text>
 
-            <Button
-              size="sm"
-              variant="outline"
-              onPress={() => setPage(page + 1)}
-              disabled={page === transactionsResponse?.totalPages}
-            >
-              <ChevronRight size={24} color={colors.primary} />
-            </Button>
-          </View>
+              <Button
+                size="sm"
+                variant="outline"
+                onPress={() => setPage(page + 1)}
+                disabled={page === transactionsResponse?.totalPages}
+              >
+                <ChevronRight size={24} color={colors.primary} />
+              </Button>
+            </View>
+          ) : null
         }
         ListEmptyComponent={
           isLoading ? (

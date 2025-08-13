@@ -244,7 +244,8 @@ export default function WithdrawScreen() {
             resetAmount();
             setSelectedMethod(null);
             setWithdrawData(null);
-            setCurrentStep('method');
+            setCurrentStep('amount');
+            setConfirmPIN({ pin: '', enterPIN: false, isConfirmed: false });
             refetchWallet();
             router.back();
           },
@@ -1016,12 +1017,7 @@ export default function WithdrawScreen() {
             >
               Confirm Withdrawal
             </Button>
-            <Button
-              variant="outline"
-              onPress={() =>
-                setCurrentStep(selectedMethod === 'card' ? 'amount' : 'details')
-              }
-            >
+            <Button variant="outline" onPress={() => setCurrentStep('amount')}>
               Back to Details
             </Button>
           </>
@@ -1040,9 +1036,9 @@ export default function WithdrawScreen() {
           );
 
           // JUST RUN IT
-          if (confirmPIN.pin.length == MAX_PIN_LENGTH) {
-            handleConfirmWithdrawal();
-          }
+          handleConfirmWithdrawal();
+          // if (confirmPIN.pin.length == MAX_PIN_LENGTH) {
+          // }
         }}
       />
     </SafeAreaView>

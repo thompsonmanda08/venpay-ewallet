@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { useNavigation } from '@react-navigation/native';
+import { MAX_PIN_LENGTH } from '@/constants';
 
 const step1Schema = z.object({
   first_name: z.string().min(2, 'First name must be at least 2 characters'),
@@ -50,9 +51,25 @@ const step2Schema = z
     message: 'Passwords don&apos;t match',
     path: ['confirmPassword'],
   });
+const step3Schema = z
+  .object({
+    PIN1: z
+      .string()
+      .min(MAX_PIN_LENGTH, 'PIN must be 5 characters')
+      .max(MAX_PIN_LENGTH, 'PIN must be 5 characters'),
+    PIN2: z
+      .string()
+      .min(MAX_PIN_LENGTH, 'PIN must be 5 characters')
+      .max(MAX_PIN_LENGTH, 'PIN must be 5 characters'),
+  })
+  .refine((data) => data.PIN1 === data.PIN2, {
+    message: 'PINs don&apos;t match',
+    path: ['PIN2'],
+  });
 
 type Step1Data = z.infer<typeof step1Schema>;
 type Step2Data = z.infer<typeof step2Schema>;
+type Step3Data = z.infer<typeof step3Schema>;
 
 export default function RegisterScreen() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -76,6 +93,13 @@ export default function RegisterScreen() {
     defaultValues: {
       password: '',
       confirmPassword: '',
+    },
+  });
+  const step3Form = useForm<Step3Data>({
+    resolver: zodResolver(step3Schema),
+    defaultValues: {
+      PIN1: '',
+      PIN2: '',
     },
   });
 
@@ -340,6 +364,61 @@ export default function RegisterScreen() {
                   />
                 )}
               />
+
+              <View className="mt-8">
+                <Text
+                  style={{
+                    fontSize: 20,
+                    fontWeight: '600',
+                    color: colors.gray[900],
+                    marginBottom: 8,
+                  }}
+                >
+                  Create a PIN
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 14,
+                    color: colors.gray[600],
+                    marginBottom: 24,
+                  }}
+                >
+                  Create a PIN to authorize your transactions
+                </Text>
+                <Controller
+                  control={step3Form.control}
+                  name="PIN1"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      label="Create PIN"
+                      placeholder="Create a new PIN"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={step3Form.formState.errors.PIN2?.message}
+                      secureTextEntry
+                      maxLength={5}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={step3Form.control}
+                  name="PIN2"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      label="Confirm PIN"
+                      placeholder="Confirm your OIN"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={step3Form.formState.errors.PIN2?.message}
+                      secureTextEntry
+                      maxLength={5}
+                    />
+                  )}
+                />
+              </View>
 
               <Button
                 className="mt-4"

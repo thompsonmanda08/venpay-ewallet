@@ -21,6 +21,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { useBillers } from '@/services/biller-services';
 import { Card } from '@/components/ui/card';
 import { usePayBills } from '@/services/transaction-services';
+import { useUserProfile, useWallet } from '@/services/account-services';
+import { User } from '@/types';
 
 const billPaymentSchema = z.object({
   meter_number: z.string().min(1, 'Account/Meter number is required'),
@@ -47,6 +49,18 @@ export default function BillPaymentScreen() {
 
   const biller = billers?.find((b) => b.id === billerId);
 
+  const { data: userProfile } = useUserProfile();
+  const user = userProfile?.data as User;
+
+  // Use new wallet hook
+  const {
+    data: walletData,
+    isLoading: walletLoading,
+    refetch: refetchWallet,
+  } = useWallet(user?.user_id?.toString());
+  // Get wallet balance from API response
+  const balance = walletData?.data?.available_balance || 0;
+
   const {
     control,
     handleSubmit,
@@ -55,7 +69,7 @@ export default function BillPaymentScreen() {
   } = useForm<BillPaymentFormData>({
     resolver: zodResolver(billPaymentSchema),
     defaultValues: {
-      service_provider: '',
+      service_provider: biller?.name || 'BGS',
       meter_number: '',
       amount: '',
       beneficiary_name: '',
@@ -64,6 +78,13 @@ export default function BillPaymentScreen() {
 
   const onSubmit = (data: BillPaymentFormData) => {
     setFormData(data);
+    if (balance < Number(data.amount)) {
+      Alert.alert(
+        'Insufficient Balance',
+        'You do not have enough balance for this withdrawal.',
+      );
+      return;
+    }
     setShowConfirmation(true);
   };
 
@@ -72,11 +93,11 @@ export default function BillPaymentScreen() {
 
     try {
       await payBillMutation.mutateAsync({
-        billerId: biller.id,
+        // billerId: biller.id,
         service_provider: formData.service_provider,
         meter_number: formData.meter_number,
         amount: Number(formData.amount),
-        beneficiary_name: formData.beneficiary_name,
+        beneficiary_name: formData.beneficiary_name || 'BGS',
       });
 
       Alert.alert(
@@ -426,7 +447,7 @@ export default function BillPaymentScreen() {
             name="beneficiary_name"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Customer Name (Optional)"
+                label="Customer Name"
                 placeholder="Enter customer name"
                 value={value}
                 onChangeText={onChange}

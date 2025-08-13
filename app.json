@@ -19,7 +19,7 @@
       "permissions": ["INTERNET"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
-        "backgroundColor": "#e4fff2"
+        "backgroundColor": "#ffffff"
       },
       "package": "com.interwebb.dev.zampost-wallet"
     },
@@ -36,7 +36,7 @@
           "image": "./assets/images/adaptive-icon.png",
           "imageWidth": 300,
           "resizeMode": "contain",
-          "backgroundColor": "#e4fff2"
+          "backgroundColor": "#ffffff"
         }
       ]
     ],
@@ -48,7 +48,7 @@
         "origin": false
       },
       "eas": {
-        "projectId": "4ca9f68b-68b9-4d80-a596-e986df90750a"
+        "projectId": ""
       }
     }
   }

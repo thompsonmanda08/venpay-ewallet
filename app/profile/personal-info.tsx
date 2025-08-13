@@ -215,15 +215,15 @@ export default function PersonalInfoScreen() {
             className="p-4 flex gap-2 items-center flex-row"
             onPress={() => router.back()}
           >
-            <ArrowLeft size={24} color={colors.primary} />{' '}
-            <Text
+            <ArrowLeft size={24} color={colors.primary} />
+            {/* <Text
               style={{
                 fontSize: 16,
                 fontWeight: '600',
                 color: colors.gray[900],
                 marginBottom: 4,
               }}
-            ></Text>
+            ></Text> */}
           </TouchableOpacity>
 
           <TouchableOpacity

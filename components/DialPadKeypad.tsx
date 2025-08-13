@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import React, { Dispatch } from 'react';
 import { Feather } from '@expo/vector-icons';
+import { set } from 'react-hook-form';
 
 const DialpadKeypad = ({
   dialPadContent,
@@ -43,8 +44,10 @@ const DialpadKeypad = ({
                 setCode((prev: number[]) => {
                   const newCode = [...prev, Number(item)];
 
+                  // Only call onComplete when we reach the pin length
                   if (newCode.length === pinLength) {
-                    onComplete(newCode);
+                    // Use setTimeout to ensure state update happens first
+                    setTimeout(() => onComplete(newCode), 10);
                   }
 
                   return newCode;

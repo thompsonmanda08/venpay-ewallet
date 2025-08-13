@@ -68,7 +68,12 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
   const formatAmount = (amount: number, type: string) => {
     let isPositive = false;
-    if (type == 'deposit' || type == 'transfer_in' || type == 'top_up') {
+    if (
+      type == 'deposit' ||
+      type == 'transfer_in' ||
+      type == 'top_up' ||
+      type == 'refund'
+    ) {
       isPositive = true;
     }
     const sign = isPositive ? '+' : '-';
@@ -91,11 +96,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
   const isRed = (type: string) => {
     switch (type) {
-      case 'deposit':
-      case 'transfer_in':
-      case 'refund':
-      case 'top_up':
-        return false; // Money coming in
+      case 'withdrawal':
       case 'withdraw':
       case 'transfer_out':
       case 'payment':
@@ -105,6 +106,8 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
         return false;
     }
   };
+
+  const title = capitalize(transaction.description.split(' ')[0]);
 
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.7}>
@@ -123,7 +126,13 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
             className="font-semibold text-foreground text-lg"
             numberOfLines={1}
           >
-            {capitalize(transaction.description)}
+            {capitalize(
+              title.toLowerCase() == 'top'
+                ? 'Deposit'
+                : title.toLowerCase() == 'bill'
+                  ? 'Bill Payment'
+                  : title,
+            )}
           </Text>
           <Text className="font-normal text-gray-500">
             {formatDate(transaction.processed_at)}

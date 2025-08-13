@@ -1,4 +1,10 @@
-import { QUERY_KEYS, PROFILE_CACHE, PROFILE_CACHE_TIMESTAMP, WALLET_CACHE, WALLET_CACHE_TIMESTAMP } from '@/constants';
+import {
+  QUERY_KEYS,
+  PROFILE_CACHE,
+  PROFILE_CACHE_TIMESTAMP,
+  WALLET_CACHE,
+  WALLET_CACHE_TIMESTAMP,
+} from '@/constants';
 import { APIResponse } from '@/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
@@ -15,7 +21,10 @@ const CACHE_DURATION = 5 * 60 * 1000;
 const cacheProfileData = async (profileData: any) => {
   try {
     await SecureStore.setItemAsync(PROFILE_CACHE, JSON.stringify(profileData));
-    await SecureStore.setItemAsync(PROFILE_CACHE_TIMESTAMP, Date.now().toString());
+    await SecureStore.setItemAsync(
+      PROFILE_CACHE_TIMESTAMP,
+      Date.now().toString(),
+    );
   } catch (error) {
     console.error('Failed to cache profile data:', error);
   }
@@ -101,8 +110,8 @@ export function useUserProfile() {
     queryFn: getUserProfile,
     queryKey: [QUERY_KEYS.PROFILE],
     staleTime: CACHE_DURATION, // Use cache duration as stale time
-    gcTime: CACHE_DURATION * 2, // Keep in memory longer than cache
-    refetchOnMount: 'always',
+    gcTime: 0, // Don't cache in memory
+    refetchOnMount: true,
     refetchOnWindowFocus: false,
   });
 }
@@ -110,7 +119,7 @@ export function useUserProfile() {
 // Hook to invalidate profile cache and refetch
 export function useInvalidateProfile() {
   const queryClient = useQueryClient();
-  
+
   return async () => {
     await invalidateProfileCache();
     queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.PROFILE] });
@@ -127,7 +136,10 @@ const WALLET_CACHE_DURATION = 2 * 60 * 1000;
 const cacheWalletData = async (walletData: any) => {
   try {
     await SecureStore.setItemAsync(WALLET_CACHE, JSON.stringify(walletData));
-    await SecureStore.setItemAsync(WALLET_CACHE_TIMESTAMP, Date.now().toString());
+    await SecureStore.setItemAsync(
+      WALLET_CACHE_TIMESTAMP,
+      Date.now().toString(),
+    );
   } catch (error) {
     console.error('Failed to cache wallet data:', error);
   }
@@ -217,9 +229,10 @@ export function useWallet(userId?: string) {
 // Hook to invalidate wallet cache and refetch
 export function useInvalidateWallet() {
   const queryClient = useQueryClient();
-  
+
   return async (userId?: string) => {
     await invalidateWalletCache();
+    queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.WALLET] });
     queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.WALLET, userId] });
     queryClient.refetchQueries({ queryKey: [QUERY_KEYS.WALLET, userId] });
   };

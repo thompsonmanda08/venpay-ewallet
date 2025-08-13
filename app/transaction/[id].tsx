@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { cn, formatCurrency } from '@/lib/utils';
 import { useWalletStore } from '@/stores/walletStore';
+import { Button } from '@/components/ui/button';
 
 export default function TransactionDetailScreen() {
   const { selectedTransaction, setSelectedTransaction } = useWalletStore();
@@ -103,7 +104,12 @@ export default function TransactionDetailScreen() {
 
   const formatAmount = (amount: number, type: string) => {
     let isPositive = false;
-    if (type === 'deposit' || type === 'transfer_in' || type === 'top_up') {
+    if (
+      type === 'deposit' ||
+      type === 'transfer_in' ||
+      type === 'top_up' ||
+      type === 'refund'
+    ) {
       isPositive = true;
     }
     const sign = isPositive ? '+' : '-';
@@ -161,10 +167,7 @@ export default function TransactionDetailScreen() {
             style={{
               fontSize: 36,
               fontWeight: 'bold',
-              color:
-                parseFloat(selectedTransaction?.amount) >= 0
-                  ? colors.success
-                  : colors.gray[900],
+              color: colors.primary,
               marginBottom: 8,
             }}
           >
@@ -343,31 +346,14 @@ export default function TransactionDetailScreen() {
             marginTop: 20,
           }}
         >
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingVertical: 12,
-              borderRadius: 8,
-              backgroundColor: colors.primary[500],
-            }}
+          <Button
+            className="flex-1"
+            leftIcon={<Share2 size={20} color={colors.white} />}
             onPress={handleShare}
           >
-            <Share2 size={20} color={colors.white} />
-            <Text
-              style={{
-                marginLeft: 8,
-                fontSize: 16,
-                fontWeight: '600',
-                color: colors.white,
-              }}
-            >
-              Share
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+            Share
+          </Button>
+          {/* <TouchableOpacity
             style={{
               flex: 1,
               flexDirection: 'row',
@@ -389,7 +375,7 @@ export default function TransactionDetailScreen() {
             >
               Download
             </Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
       </ScrollView>
     </SafeAreaView>

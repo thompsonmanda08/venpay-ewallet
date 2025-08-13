@@ -13,6 +13,10 @@ import {
 } from '@/constants';
 import { User } from '@/types';
 import { handleError } from '@/services/api-config';
+import {
+  invalidateProfileCache,
+  invalidateWalletCache,
+} from '@/services/account-services';
 
 const SESSION_EXPIRY_TIME = 24 * 60 * 60 * 1000;
 
@@ -125,6 +129,8 @@ export async function deleteSession() {
     await SecureStore.deleteItemAsync(PROFILE_CACHE_TIMESTAMP);
     await SecureStore.deleteItemAsync(WALLET_CACHE);
     await SecureStore.deleteItemAsync(WALLET_CACHE_TIMESTAMP);
+    await invalidateProfileCache();
+    await invalidateWalletCache();
     return true;
   } catch (error) {
     console.error('Failed to clear session:', error);
