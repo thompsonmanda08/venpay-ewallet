@@ -17,12 +17,13 @@ import { colors } from '@/constants/colors';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { usePayBill } from '@/services/biller-services';
+// import { usePayBill } from '@/services/biller-services';
 import { useBillers } from '@/services/biller-services';
 import { Card } from '@/components/ui/card';
+import { usePayBills } from '@/services/transaction-services';
 
 const billPaymentSchema = z.object({
-  accountNumber: z.string().min(1, 'Account number is required'),
+  meter_number: z.string().min(1, 'Account/Meter number is required'),
   amount: z
     .string()
     .min(1, 'Amount is required')
@@ -30,7 +31,9 @@ const billPaymentSchema = z.object({
       (val) => !isNaN(Number(val)) && Number(val) > 0,
       'Amount must be greater than 0',
     ),
-  customerName: z.string().optional(),
+  // beneficiary_name: z.string().optional(),
+  beneficiary_name: z.string().min(1, 'Name number is required'),
+  service_provider: z.string().min(1, 'Name number is required'),
 });
 
 type BillPaymentFormData = z.infer<typeof billPaymentSchema>;
@@ -38,7 +41,7 @@ type BillPaymentFormData = z.infer<typeof billPaymentSchema>;
 export default function BillPaymentScreen() {
   const { billerId } = useLocalSearchParams<{ billerId: string }>();
   const { data: billers, isLoading: billersLoading } = useBillers();
-  const payBillMutation = usePayBill();
+  const payBillMutation = usePayBills();
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [formData, setFormData] = useState<BillPaymentFormData | null>(null);
 
@@ -52,9 +55,10 @@ export default function BillPaymentScreen() {
   } = useForm<BillPaymentFormData>({
     resolver: zodResolver(billPaymentSchema),
     defaultValues: {
-      accountNumber: '',
+      service_provider: '',
+      meter_number: '',
       amount: '',
-      customerName: '',
+      beneficiary_name: '',
     },
   });
 
@@ -69,9 +73,10 @@ export default function BillPaymentScreen() {
     try {
       await payBillMutation.mutateAsync({
         billerId: biller.id,
-        accountNumber: formData.accountNumber,
+        service_provider: formData.service_provider,
+        meter_number: formData.meter_number,
         amount: Number(formData.amount),
-        customerName: formData.customerName,
+        beneficiary_name: formData.beneficiary_name,
       });
 
       Alert.alert(
@@ -205,10 +210,10 @@ export default function BillPaymentScreen() {
                     color: colors.gray[900],
                   }}
                 >
-                  {formData.accountNumber}
+                  {formData.meter_number}
                 </Text>
               </View>
-              {formData.customerName && (
+              {formData.beneficiary_name && (
                 <View
                   style={{
                     flexDirection: 'row',
@@ -226,7 +231,7 @@ export default function BillPaymentScreen() {
                       color: colors.gray[900],
                     }}
                   >
-                    {formData.customerName}
+                    {formData.beneficiary_name}
                   </Text>
                 </View>
               )}
@@ -403,7 +408,7 @@ export default function BillPaymentScreen() {
 
           <Controller
             control={control}
-            name="accountNumber"
+            name="meter_number"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 label="Account Number"
@@ -411,14 +416,14 @@ export default function BillPaymentScreen() {
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                error={errors.accountNumber?.message}
+                error={errors.meter_number?.message}
               />
             )}
           />
 
           <Controller
             control={control}
-            name="customerName"
+            name="beneficiary_name"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 label="Customer Name (Optional)"
@@ -426,7 +431,7 @@ export default function BillPaymentScreen() {
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                error={errors.customerName?.message}
+                error={errors.beneficiary_name?.message}
               />
             )}
           />

@@ -244,3 +244,113 @@ export const useWithdrawMoney = () => {
     },
   });
 };
+
+export async function depositMoney(formData: {
+  amount: number;
+  phone: string;
+}): Promise<APIResponse> {
+  const url = `/client/wallet/topup`;
+
+  const requestBody = {
+    ...formData,
+  };
+
+  try {
+    const res = await authenticatedApiClient({
+      url,
+      method: 'POST',
+      data: requestBody,
+    });
+    const response = res.data;
+    return successResponse(response);
+  } catch (error: Error | any) {
+    return handleError(error, 'POST | SEND_MONEY', url);
+  }
+}
+
+export const useDepositMoney = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: depositMoney,
+    onSuccess: (data, variables) => {
+      // Invalidate transactions queries to refresh the data
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+
+      console.log('Money was deposited successfully:', data.data);
+
+      if (!data.success) {
+        notify({
+          type: 'error',
+          title: 'Error',
+          message: data.message || 'Failed to deposit money, Try again',
+        });
+      }
+    },
+    onError: (error, variables) => {
+      console.error('Failed to withdraw money:', error);
+      // You can add toast notification here
+      notify({
+        type: 'error',
+        title: 'Error',
+        message: error.message || 'Failed to deposit money, Try again',
+      });
+    },
+  });
+};
+
+export async function payBill(formData: {
+  amount: number;
+  service_provider: string;
+  beneficiary_name: string;
+  meter_number: string;
+}): Promise<APIResponse> {
+  const url = `/client/wallet/bill-payment`;
+
+  const requestBody = {
+    ...formData,
+  };
+
+  try {
+    const res = await authenticatedApiClient({
+      url,
+      method: 'POST',
+      data: requestBody,
+    });
+    const response = res.data;
+    return successResponse(response);
+  } catch (error: Error | any) {
+    return handleError(error, 'POST | PAY BILLS', url);
+  }
+}
+
+export const usePayBills = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: payBill,
+    onSuccess: (data, variables) => {
+      // Invalidate transactions queries to refresh the data
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+
+      console.log('Bills paid successfully:', data.data);
+
+      if (!data.success) {
+        notify({
+          type: 'error',
+          title: 'Error',
+          message: data.message || 'Failed to pay, Try again',
+        });
+      }
+    },
+    onError: (error, variables) => {
+      console.error('Failed to pay bills:', error);
+      // You can add toast notification here
+      notify({
+        type: 'error',
+        title: 'Error',
+        message: error.message || 'Failed to pay bills, Try again',
+      });
+    },
+  });
+};

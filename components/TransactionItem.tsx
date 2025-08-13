@@ -68,7 +68,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
   const formatAmount = (amount: number, type: string) => {
     let isPositive = false;
-    if (type === 'deposit' || type === 'transfer_in' || type === 'top_up') {
+    if (type == 'deposit' || type == 'transfer_in' || type == 'top_up') {
       isPositive = true;
     }
     const sign = isPositive ? '+' : '-';
@@ -80,13 +80,30 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-GB', {
-      weekday: 'long',
+      weekday: 'short',
       year: 'numeric',
-      month: 'long',
+      month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
+  };
+
+  const isRed = (type: string) => {
+    switch (type) {
+      case 'deposit':
+      case 'transfer_in':
+      case 'refund':
+      case 'top_up':
+        return false; // Money coming in
+      case 'withdraw':
+      case 'transfer_out':
+      case 'payment':
+      case 'fees':
+        return true; // Money going out
+      default:
+        return false;
+    }
   };
 
   return (
@@ -116,8 +133,8 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
         <View className="items-end flex flex-col justify-end gap-0.5">
           <Text
             className={cn('px-2 py-0.5 font-semibold text-xl', {
-              'text-green-600': parseFloat(transaction.amount) > 0,
-              'text-red-600': parseFloat(transaction.amount) < 0,
+              'text-green-600': !isRed(transaction.transaction_type),
+              'text-red-600': isRed(transaction.transaction_type),
             })}
           >
             {formatAmount(

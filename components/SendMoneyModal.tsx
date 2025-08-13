@@ -18,12 +18,17 @@ import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { useSendMoney } from '@/services/transaction-services';
-import { lookupUser } from '@/services/account-services';
+import {
+  lookupUser,
+  useUserProfile,
+  useWallet,
+} from '@/services/account-services';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { UserAvatar } from './UserAvatar';
 import { Spinner } from './ui/spinner';
+import { User as UserType } from '@/types';
 
 const transferSchema = z.object({
   recipient: z.string().min(1, 'Recipient is required'),
@@ -34,7 +39,7 @@ const transferSchema = z.object({
       (val) => !isNaN(Number(val)) && Number(val) > 0,
       'Amount must be greater than 0',
     ),
-  description: z.string().min(1, 'Description is required'),
+  // description: z.string().min(1, 'Description is required'),
 });
 
 type TransferFormData = z.infer<typeof transferSchema>;
@@ -57,6 +62,18 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
   const [lookupTimer, setLookupTimer] = useState<NodeJS.Timeout | null>(null);
   const sendMoneyMutation = useSendMoney();
 
+  const { data: userProfile } = useUserProfile();
+  const user = userProfile?.data as UserType;
+
+  // Use new wallet hook
+  const {
+    data: walletData,
+    isLoading: walletLoading,
+    refetch: refetchWallet,
+  } = useWallet(user?.user_id?.toString());
+
+  const walletId = walletData?.data?.wallet_id?.toString() || '';
+
   const {
     control,
     handleSubmit,
@@ -67,7 +84,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
     defaultValues: {
       recipient: '',
       amount: '',
-      description: '',
+      // description: '',
     },
   });
 
@@ -90,7 +107,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
 
     setIsLookingUp(true);
     setLookupError('');
-    
+
     try {
       const result = await lookupUser(phone);
       if (result.success && result.data) {
@@ -111,17 +128,28 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
   const onSubmit = async (data: TransferFormData) => {
     // For wallet transfers, ensure user lookup was successful
     if (transferType === 'wallet' && !lookupResult) {
-      Alert.alert('Invalid Recipient', 'Please enter a valid mobile number of a registered user.');
+      Alert.alert(
+        'Invalid Recipient',
+        'Please enter a valid mobile number of a registered user.',
+      );
       return;
     }
 
     try {
-      await sendMoneyMutation.mutateAsync({
-        recipient: data.recipient,
+      const response = await sendMoneyMutation.mutateAsync({
+        fromWalletId: walletId,
         amount: Number(data.amount),
-        description: data.description,
-        recipientUserId: transferType === 'wallet' ? lookupResult?.id : undefined,
+        // description: data.description,
+        toUserId: transferType === 'wallet' ? lookupResult?.user_id : undefined,
       });
+
+      // if (response.success) {
+      //   reset();
+      //   setLookupResult(null);
+      //   setLookupError('');
+      //   onClose();
+      //   refetchWallet();
+      // }
 
       Alert.alert(
         'Transfer Successful',
@@ -319,7 +347,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                               const timer = setTimeout(() => {
                                 handlePhoneLookup(text);
                               }, 800);
-                              setLookupTimer(timer);
+                              setLookupTimer(timer as any);
                             }
                           }}
                           onBlur={onBlur}
@@ -333,7 +361,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                             ) : null
                           }
                         />
-                        
+
                         {/* Recipient Verification - Simple Display */}
                         {transferType === 'wallet' && lookupResult && (
                           <View
@@ -342,6 +370,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                               borderRadius: 8,
                               padding: 16,
                               marginTop: 8,
+                              marginBottom: 16,
                               flexDirection: 'row',
                               alignItems: 'center',
                               borderWidth: 1,
@@ -373,7 +402,8 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                                   marginBottom: 2,
                                 }}
                               >
-                                {lookupResult.first_name} {lookupResult.last_name}
+                                {lookupResult.first_name}{' '}
+                                {lookupResult.last_name}
                               </Text>
                               <Text
                                 style={{
@@ -406,29 +436,31 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                         )}
 
                         {/* Error State */}
-                        {transferType === 'wallet' && lookupError && !isLookingUp && (
-                          <View
-                            style={{
-                              backgroundColor: colors.error + '10',
-                              borderRadius: 8,
-                              padding: 12,
-                              marginTop: 8,
-                              borderWidth: 1,
-                              borderColor: colors.error + '30',
-                            }}
-                          >
-                            <Text
+                        {transferType === 'wallet' &&
+                          lookupError &&
+                          !isLookingUp && (
+                            <View
                               style={{
-                                fontSize: 14,
-                                color: colors.error,
-                                textAlign: 'center',
-                                fontWeight: '500',
+                                backgroundColor: colors.error + '10',
+                                borderRadius: 8,
+                                padding: 12,
+                                marginTop: 8,
+                                borderWidth: 1,
+                                borderColor: colors.error + '30',
                               }}
                             >
-                              ⚠️ {lookupError}
-                            </Text>
-                          </View>
-                        )}
+                              <Text
+                                style={{
+                                  fontSize: 14,
+                                  color: colors.error,
+                                  textAlign: 'center',
+                                  fontWeight: '500',
+                                }}
+                              >
+                                ⚠️ {lookupError}
+                              </Text>
+                            </View>
+                          )}
                       </View>
                     )}
                   />
@@ -449,12 +481,12 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                     )}
                   />
 
-                  <Controller
+                  {/* <Controller
                     control={control}
                     name="description"
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
-                        label="Description"
+                        label="Narration"
                         placeholder="What's this for?"
                         value={value}
                         onChangeText={onChange}
@@ -465,7 +497,7 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                         // inputStyle={{ height: 80, textAlignVertical: 'top' }}
                       />
                     )}
-                  />
+                  /> */}
 
                   <Button
                     onPress={handleSubmit(onSubmit)}

@@ -63,7 +63,6 @@ export default function HomeScreen() {
   } = useTransactions({
     walletId: walletData?.data?.wallet_id?.toString() || '',
     page: 1,
-
     limit: 6,
   });
 
@@ -71,10 +70,7 @@ export default function HomeScreen() {
     (transactionsRes?.data?.transactions as Transaction[]) || [];
 
   // Get wallet balance from API response
-  const balance = walletData?.data?.available_balance || {
-    available_balance: 0,
-    pending: 0,
-  };
+  const balance = walletData?.data?.available_balance || 0;
 
   const [showTransferForm, setShowTransferForm] = useState(false);
 

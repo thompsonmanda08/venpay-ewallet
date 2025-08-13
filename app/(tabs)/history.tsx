@@ -45,13 +45,13 @@ export default function HistoryScreen() {
   const { data: walletData } = useWallet(user?.user_id?.toString());
 
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(20);
+  const [limit, setLimit] = useState(6);
 
   // Date range filter with Start Date and End Date - 30 days (YYY-MM-DD)
   const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
     .toISOString()
     .split('T')[0];
-  const endDate = new Date().toISOString().split('T')[0];
+  // const endDate = new Date().toISOString().split('T')[0];
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
@@ -64,7 +64,7 @@ export default function HistoryScreen() {
   } = useTransactions({
     walletId: walletData?.data?.wallet_id?.toString() || '',
     startDate,
-    endDate,
+    // endDate,
     page,
     limit,
   });

@@ -10,13 +10,14 @@ import {
   MapPin,
   ChevronRight,
 } from 'lucide-react-native';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, set } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { colors } from '@/constants/colors';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { useDepositMoney } from '@/services/transaction-services';
 
 const depositSchema = z.object({
   amount: z
@@ -26,6 +27,7 @@ const depositSchema = z.object({
       (val) => !isNaN(Number(val)) && Number(val) > 0,
       'Amount must be greater than 0',
     ),
+  phoneNumber: z.string().optional(),
   reference: z.string().optional(),
 });
 
@@ -42,7 +44,7 @@ const bankDetailsSchema = z.object({
 });
 
 const mobileDetailsSchema = z.object({
-  provider: z.string().min(1, 'Provider is required'),
+  // provider: z.string().min(1, 'Provider is required'),
   phoneNumber: z.string().min(10, 'Phone number is required'),
 });
 
@@ -61,51 +63,53 @@ type DepositMethod = 'card' | 'bank' | 'mobile' | 'agent';
 type DepositStep = 'method' | 'amount' | 'details' | 'confirmation';
 
 const depositMethods = [
-  {
-    id: 'card' as DepositMethod,
-    title: 'Debit/Credit Card',
-    description: 'Instant deposit using your card',
-    icon: CreditCard,
-    color: colors.primary[500],
-    fee: 'ZMW 0.00',
-    processingTime: 'Instant',
-  },
-  {
-    id: 'bank' as DepositMethod,
-    title: 'Bank Transfer',
-    description: 'Transfer from your bank account',
-    icon: Building2,
-    color: colors.success,
-    fee: 'ZMW 5.00',
-    processingTime: '1-3 business days',
-  },
+  // {
+  //   id: 'card' as DepositMethod,
+  //   title: 'Debit/Credit Card',
+  //   description: 'Instant deposit using your card',
+  //   icon: CreditCard,
+  //   color: colors.primary,
+  //   fee: 'ZMW 0.00',
+  //   processingTime: 'Instant',
+  // },
+  // {
+  //   id: 'bank' as DepositMethod,
+  //   title: 'Bank Transfer',
+  //   description: 'Transfer from your bank account',
+  //   icon: Building2,
+  //   color: colors.success,
+  //   fee: 'ZMW 5.00',
+  //   processingTime: '12-24 hours',
+  // },
   {
     id: 'mobile' as DepositMethod,
     title: 'Mobile Money',
     description: 'MTN, Airtel, or Zamtel Money',
     icon: Smartphone,
     color: colors.warning,
-    fee: 'ZMW 2.00',
-    processingTime: 'Within minutes',
+    // fee: 'ZMW 2.00',
+    processingTime: 'Within seconds',
   },
-  {
-    id: 'agent' as DepositMethod,
-    title: 'ZamPost Agent',
-    description: 'Deposit cash at ZamPost agents',
-    icon: MapPin,
-    color: colors.secondary[500],
-    fee: 'ZMW 3.00',
-    processingTime: 'Instant',
-  },
+  // {
+  //   id: 'agent' as DepositMethod,
+  //   title: 'ZamPost Agent',
+  //   description: 'Deposit cash at ZamPost agents',
+  //   icon: MapPin,
+  //   color: colors.secondary,
+  //   fee: 'ZMW 3.00',
+  //   processingTime: 'Instant',
+  // },
 ];
 
 export default function DepositScreen() {
-  const [currentStep, setCurrentStep] = useState<DepositStep>('method');
+  const [currentStep, setCurrentStep] = useState<DepositStep>('amount');
   const [selectedMethod, setSelectedMethod] = useState<DepositMethod | null>(
     null,
   );
   const [depositData, setDepositData] = useState<DepositFormData | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  const depositMutation = useDepositMoney();
 
   const {
     control: amountControl,
@@ -159,29 +163,26 @@ export default function DepositScreen() {
 
   const handleMethodSelect = (method: DepositMethod) => {
     setSelectedMethod(method);
-    setCurrentStep('amount');
+    setCurrentStep('details');
   };
 
   const handleAmountNext = (data: DepositFormData) => {
     setDepositData(data);
-    setCurrentStep('details');
+    setCurrentStep('method');
   };
 
-  const handleDetailsSubmit = () => {
+  const handleDetailsSubmit = (data: any) => {
+    setDepositData((prev) => ({ ...prev, ...data }));
     setCurrentStep('confirmation');
   };
 
-  const handleConfirmDeposit = async () => {
-    if (!depositData || !selectedMethod) return;
-
-    setIsProcessing(true);
-
-    // Simulate API call
+  function handleDepositSimulation() {
+    console.log('Simulating deposit...');
     setTimeout(() => {
       setIsProcessing(false);
       Alert.alert(
         'Deposit Initiated',
-        `Your deposit of ZMW ${depositData.amount} via ${selectedMethodData?.title} has been initiated. You will receive a confirmation shortly.`,
+        `Your deposit of ZMW ${depositData?.amount} via ${selectedMethodData?.title} has been initiated. You will receive a confirmation shortly.`,
         [
           {
             text: 'OK',
@@ -196,15 +197,109 @@ export default function DepositScreen() {
         ],
       );
     }, 2000);
+  }
+
+  const handleConfirmDeposit = async () => {
+    if (!depositData || !selectedMethod) return;
+
+    setIsProcessing(true);
+    console.log('Processing deposit...', depositData, selectedMethod);
+
+    try {
+      switch (selectedMethod) {
+        case 'card':
+          console.log('Processing card deposit...');
+          handleDepositSimulation();
+          break;
+        case 'bank':
+          console.log('Processing bank deposit...');
+          handleDepositSimulation();
+          break;
+        case 'mobile':
+          console.log('Processing mobile deposit...');
+
+          setIsProcessing(true);
+
+          await depositMutation.mutateAsync({
+            phone: String(depositData?.phoneNumber),
+            amount: Number(depositData.amount),
+          });
+
+          // if (response.success) {
+          // resetAmount();
+          // setSelectedMethod(null);
+          // setWithdrawData(null);
+          // setCurrentStep('method');
+          // refetchWallet();
+          // router.back();
+          // }
+
+          Alert.alert(
+            'Deposit Successful',
+            `Your withdrawal of ZMW ${depositData.amount} has been initiated. You will receive an SMS shortly.`,
+            [
+              {
+                text: 'OK',
+                onPress: () => {
+                  resetAmount();
+                  setSelectedMethod(null);
+                  setDepositData(null);
+                  setCurrentStep('amount');
+                  router.back();
+                },
+              },
+            ],
+          );
+
+          // setTimeout(() => {
+          //   setIsProcessing(false);
+          //   Alert.alert(
+          //     'Deposit Initiated',
+          //     `Your deposit of ZMW ${depositData?.amount} via ${selectedMethodData?.title} has been initiated. You will receive a PIN prompt shortly.`,
+          //     [
+          //       {
+          //         text: 'OK',
+          //         onPress: () => {
+          //           resetAmount();
+          //           setSelectedMethod(null);
+          //           setDepositData(null);
+          //           setCurrentStep('method');
+          //           router.back();
+          //         },
+          //       },
+          //       {
+          //         text: 'Cancel',
+          //         style: 'cancel',
+          //       },
+          //     ],
+          //   );
+          // }, 2000);
+          break;
+        case 'agent':
+          console.log('Processing agent deposit...');
+          handleDepositSimulation();
+          break;
+        default:
+          console.log('Processing deposit...');
+          handleDepositSimulation();
+      }
+    } catch (error: Error | any) {
+      console.error('Error processing deposit:', error);
+
+      return;
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleBack = () => {
+    setIsProcessing(false);
     switch (currentStep) {
-      case 'amount':
-        setCurrentStep('method');
+      case 'method':
+        setCurrentStep('amount');
         break;
       case 'details':
-        setCurrentStep('amount');
+        setCurrentStep('method');
         break;
       case 'confirmation':
         setCurrentStep('details');
@@ -216,10 +311,10 @@ export default function DepositScreen() {
 
   const getStepTitle = () => {
     switch (currentStep) {
-      case 'method':
-        return 'Select Method';
       case 'amount':
         return 'Enter Amount';
+      case 'method':
+        return 'Select Method';
       case 'details':
         return 'Payment Details';
       case 'confirmation':
@@ -230,7 +325,7 @@ export default function DepositScreen() {
   };
 
   const renderStepIndicator = () => {
-    const steps = ['method', 'amount', 'details', 'confirmation'];
+    const steps = ['amount', 'method', 'details', 'confirmation'];
     const currentIndex = steps.indexOf(currentStep);
 
     return (
@@ -250,11 +345,9 @@ export default function DepositScreen() {
               style={{
                 width: 32,
                 height: 32,
-                borderRadius: 16,
+                borderRadius: 20,
                 backgroundColor:
-                  index <= currentIndex
-                    ? colors.primary[500]
-                    : colors.gray[200],
+                  index <= currentIndex ? colors.primary : colors.gray[200],
                 justifyContent: 'center',
                 alignItems: 'center',
               }}
@@ -275,10 +368,9 @@ export default function DepositScreen() {
                 style={{
                   width: 40,
                   height: 2,
+                  // borderRadius: 20,
                   backgroundColor:
-                    index < currentIndex
-                      ? colors.primary[500]
-                      : colors.gray[200],
+                    index < currentIndex ? colors.primary : colors.gray[200],
                   marginHorizontal: 8,
                 }}
               />
@@ -336,91 +428,6 @@ export default function DepositScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {renderStepIndicator()}
-
-        {currentStep === 'method' && (
-          <Card>
-            <Text
-              style={{
-                fontSize: 18,
-                fontWeight: '600',
-                color: colors.gray[900],
-                marginBottom: 16,
-              }}
-            >
-              Select Deposit Method
-            </Text>
-
-            {depositMethods.map((method) => {
-              const IconComponent = method.icon;
-
-              return (
-                <TouchableOpacity
-                  key={method.id}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    padding: 16,
-                    borderRadius: 8,
-                    borderWidth: 1,
-                    borderColor: colors.gray[200],
-                    backgroundColor: colors.white,
-                    marginBottom: 12,
-                  }}
-                  onPress={() => handleMethodSelect(method.id)}
-                >
-                  <View
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 24,
-                      backgroundColor: method.color,
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      marginRight: 16,
-                    }}
-                  >
-                    <IconComponent size={24} color={colors.white} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text
-                      style={{
-                        fontSize: 16,
-                        fontWeight: '600',
-                        color: colors.gray[900],
-                        marginBottom: 2,
-                      }}
-                    >
-                      {method.title}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 14,
-                        color: colors.gray[500],
-                        marginBottom: 4,
-                      }}
-                    >
-                      {method.description}
-                    </Text>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <Text style={{ fontSize: 12, color: colors.gray[400] }}>
-                        Fee: {method.fee}
-                      </Text>
-                      <Text style={{ fontSize: 12, color: colors.gray[400] }}>
-                        {method.processingTime}
-                      </Text>
-                    </View>
-                  </View>
-                  <ChevronRight size={20} color={colors.gray[400]} />
-                </TouchableOpacity>
-              );
-            })}
-          </Card>
-        )}
 
         {currentStep === 'amount' && (
           <Card>
@@ -516,6 +523,91 @@ export default function DepositScreen() {
             <Button onPress={handleAmountSubmit(handleAmountNext)}>
               Continue
             </Button>
+          </Card>
+        )}
+
+        {currentStep === 'method' && (
+          <Card>
+            <Text
+              style={{
+                fontSize: 18,
+                fontWeight: '600',
+                color: colors.gray[900],
+                marginBottom: 16,
+              }}
+            >
+              Select Deposit Method
+            </Text>
+
+            {depositMethods.map((method) => {
+              const IconComponent = method.icon;
+
+              return (
+                <TouchableOpacity
+                  key={method.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    padding: 16,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    borderColor: colors.gray[200],
+                    backgroundColor: colors.white,
+                    marginBottom: 12,
+                  }}
+                  onPress={() => handleMethodSelect(method.id)}
+                >
+                  <View
+                    style={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 24,
+                      backgroundColor: method.color,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      marginRight: 16,
+                    }}
+                  >
+                    <IconComponent size={24} color={colors.white} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        fontSize: 16,
+                        fontWeight: '600',
+                        color: colors.gray[900],
+                        marginBottom: 2,
+                      }}
+                    >
+                      {method.title}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        color: colors.gray[500],
+                        marginBottom: 4,
+                      }}
+                    >
+                      {method.description}
+                    </Text>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      {/* <Text style={{ fontSize: 12, color: colors.gray[400] }}>
+                        Fee: {method.fee}
+                      </Text> */}
+                      <Text style={{ fontSize: 12, color: colors.gray[400] }}>
+                        {method.processingTime}
+                      </Text>
+                    </View>
+                  </View>
+                  <ChevronRight size={20} color={colors.gray[400]} />
+                </TouchableOpacity>
+              );
+            })}
           </Card>
         )}
 
@@ -649,7 +741,7 @@ export default function DepositScreen() {
 
             {selectedMethod === 'mobile' && (
               <>
-                <Controller
+                {/* <Controller
                   control={mobileControl}
                   name="provider"
                   render={({ field: { onChange, onBlur, value } }) => (
@@ -662,7 +754,8 @@ export default function DepositScreen() {
                       error={mobileErrors.provider?.message}
                     />
                   )}
-                />
+                /> */}
+
                 <Controller
                   control={mobileControl}
                   name="phoneNumber"
@@ -806,7 +899,7 @@ export default function DepositScreen() {
                     style={{
                       fontSize: 24,
                       fontWeight: 'bold',
-                      color: colors.primary[500],
+                      color: colors.primary,
                     }}
                   >
                     ZMW {depositData.amount}
@@ -836,7 +929,7 @@ export default function DepositScreen() {
                   </View>
                 )}
 
-                <View style={{ marginBottom: 16 }}>
+                {/* <View style={{ marginBottom: 16 }}>
                   <Text
                     style={{
                       fontSize: 14,
@@ -855,9 +948,9 @@ export default function DepositScreen() {
                   >
                     {selectedMethodData.fee}
                   </Text>
-                </View>
+                </View> */}
 
-                <View
+                {/* <View
                   style={{
                     borderTopWidth: 1,
                     borderTopColor: colors.gray[200],
@@ -893,18 +986,17 @@ export default function DepositScreen() {
                       ).toFixed(2)}
                     </Text>
                   </View>
-                </View>
+                </View> */}
               </Card>
 
-              <Button isLoading={isProcessing} onPress={handleConfirmDeposit}>
-                Confirm Deposit
-              </Button>
-              <Button
-                variant="outline"
-                onPress={() => setCurrentStep('details')}
-              >
-                Back to Details
-              </Button>
+              <View className="flex flex-col gap-4">
+                <Button isLoading={isProcessing} onPress={handleConfirmDeposit}>
+                  Confirm Deposit
+                </Button>
+                <Button variant="outline" onPress={handleBack}>
+                  Back to Details
+                </Button>
+              </View>
             </>
           )}
       </ScrollView>

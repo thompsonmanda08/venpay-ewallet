@@ -14,6 +14,8 @@ export const PROFILE_CACHE_TIMESTAMP = 'profileCacheTimestamp';
 export const WALLET_CACHE = 'walletCache';
 export const WALLET_CACHE_TIMESTAMP = 'walletCacheTimestamp';
 
+export const MAX_PIN_LENGTH = 5;
+
 export const PASSWORD_PATTERN =
   /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*(),.?":{}|<>]).{8,}$/;
 

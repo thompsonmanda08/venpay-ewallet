@@ -18,6 +18,11 @@ import { colors, primary } from '@/constants/colors';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { useUserProfile, useWallet } from '@/services/account-services';
+import { User } from '@/types';
+import { useWithdrawMoney } from '@/services/transaction-services';
+import { PINModal } from '@/components/WithdrawMoneyPIN';
+import { MAX_PIN_LENGTH } from '@/constants';
 
 const withdrawSchema = z.object({
   amount: z
@@ -27,15 +32,15 @@ const withdrawSchema = z.object({
       (val) => !isNaN(Number(val)) && Number(val) > 0,
       'Amount must be greater than 0',
     ),
-  pin: z.string().min(4, 'PIN must be 4 digits').max(4, 'PIN must be 4 digits'),
-  reference: z.string().optional(),
+  // pin: z.string().min(4, 'PIN must be 4 digits').max(4, 'PIN must be 4 digits'),
+  // reference: z.string().optional(),
 });
 
-const bankDetailsSchema = z.object({
-  bankName: z.string().min(1, 'Bank name is required'),
-  accountNumber: z.string().min(1, 'Account number is required'),
-  accountHolderName: z.string().min(1, 'Account holder name is required'),
-});
+// const bankDetailsSchema = z.object({
+//   bankName: z.string().min(1, 'Bank name is required'),
+//   accountNumber: z.string().min(1, 'Account number is required'),
+//   accountHolderName: z.string().min(1, 'Account holder name is required'),
+// });
 
 const mobileDetailsSchema = z.object({
   provider: z.string().min(1, 'Provider is required'),
@@ -51,7 +56,7 @@ const agentDetailsSchema = z.object({
 });
 
 type WithdrawFormData = z.infer<typeof withdrawSchema>;
-type BankDetailsData = z.infer<typeof bankDetailsSchema>;
+// type BankDetailsData = z.infer<typeof bankDetailsSchema>;
 type MobileDetailsData = z.infer<typeof mobileDetailsSchema>;
 type AgentDetailsData = z.infer<typeof agentDetailsSchema>;
 
@@ -68,15 +73,15 @@ const withdrawMethods = [
     fee: 'ZMW 5.00',
     processingTime: 'Instant',
   },
-  {
-    id: 'bank' as WithdrawMethod,
-    title: 'Bank Transfer',
-    description: 'Transfer to your bank account',
-    icon: Building2,
-    color: colors.success,
-    fee: 'ZMW 10.00',
-    processingTime: '1-3 business days',
-  },
+  // {
+  //   id: 'bank' as WithdrawMethod,
+  //   title: 'Bank Transfer',
+  //   description: 'Transfer to your bank account',
+  //   icon: Building2,
+  //   color: colors.success,
+  //   fee: 'ZMW 10.00',
+  //   processingTime: '1-3 business days',
+  // },
   {
     id: 'mobile' as WithdrawMethod,
     title: 'Mobile Money',
@@ -91,22 +96,44 @@ const withdrawMethods = [
     title: 'ZamPost Agent',
     description: 'Cash out at ZamPost agents',
     icon: MapPin,
-    color: colors.secondary[500],
+    color: colors.secondary,
     fee: 'ZMW 2.00',
     processingTime: 'Instant',
   },
 ];
 
 export default function WithdrawScreen() {
-  const { balance } = useWalletStore();
-  const [currentStep, setCurrentStep] = useState<WithdrawStep>('method');
+  const { data: userProfile } = useUserProfile();
+  const user = userProfile?.data as User;
+  const {
+    data: walletData,
+    isLoading: walletLoading,
+    refetch: refetchWallet,
+  } = useWallet(user?.user_id?.toString());
+  // Get wallet balance from API response
+  const balance = parseFloat(walletData?.data?.available_balance || 0);
+  const walletId = walletData?.data?.wallet_id;
+
+  const [currentStep, setCurrentStep] = useState<WithdrawStep>('amount');
   const [selectedMethod, setSelectedMethod] = useState<WithdrawMethod | null>(
     null,
   );
   const [withdrawData, setWithdrawData] = useState<WithdrawFormData | null>(
     null,
   );
+
   const [isProcessing, setIsProcessing] = useState(false);
+
+  const [confirmPIN, setConfirmPIN] = useState({
+    pin: '',
+    enterPIN: false,
+    isConfirmed: false,
+  });
+
+  const updateConfirmPIN = (fields: Partial<typeof confirmPIN>) =>
+    setConfirmPIN((prev) => ({ ...prev, ...fields }));
+
+  const withdrawMoneyMutation = useWithdrawMoney();
 
   const {
     control: amountControl,
@@ -118,34 +145,34 @@ export default function WithdrawScreen() {
     resolver: zodResolver(withdrawSchema),
     defaultValues: {
       amount: '',
-      pin: '',
-      reference: '',
+      // pin: '',
+      // reference: '',
     },
   });
 
-  const {
-    control: bankControl,
-    handleSubmit: handleBankSubmit,
-    formState: { errors: bankErrors },
-  } = useForm<BankDetailsData>({
-    resolver: zodResolver(bankDetailsSchema),
-  });
+  // const {
+  //   control: bankControl,
+  //   handleSubmit: handleBankSubmit,
+  //   formState: { errors: bankErrors },
+  // } = useForm<BankDetailsData>({
+  //   resolver: zodResolver(bankDetailsSchema),
+  // });
 
-  const {
-    control: mobileControl,
-    handleSubmit: handleMobileSubmit,
-    formState: { errors: mobileErrors },
-  } = useForm<MobileDetailsData>({
-    resolver: zodResolver(mobileDetailsSchema),
-  });
+  // const {
+  //   control: mobileControl,
+  //   handleSubmit: handleMobileSubmit,
+  //   formState: { errors: mobileErrors },
+  // } = useForm<MobileDetailsData>({
+  //   resolver: zodResolver(mobileDetailsSchema),
+  // });
 
-  const {
-    control: agentControl,
-    handleSubmit: handleAgentSubmit,
-    formState: { errors: agentErrors },
-  } = useForm<AgentDetailsData>({
-    resolver: zodResolver(agentDetailsSchema),
-  });
+  // const {
+  //   control: agentControl,
+  //   handleSubmit: handleAgentSubmit,
+  //   formState: { errors: agentErrors },
+  // } = useForm<AgentDetailsData>({
+  //   resolver: zodResolver(agentDetailsSchema),
+  // });
 
   const watchedAmount = watchAmount('amount');
   const selectedMethodData = withdrawMethods.find(
@@ -156,73 +183,112 @@ export default function WithdrawScreen() {
     : 0;
   const totalAmount = watchedAmount ? Number(watchedAmount) + withdrawalFee : 0;
 
-  const handleMethodSelect = (method: WithdrawMethod) => {
-    setSelectedMethod(method);
-    setCurrentStep('amount');
-  };
+  // const handleMethodSelect = (method: WithdrawMethod) => {
+  //   setSelectedMethod(method);
+  //   setCurrentStep('amount');
+  // };
 
   const handleAmountNext = (data: WithdrawFormData) => {
-    if (totalAmount > balance.available) {
+    if (totalAmount > balance) {
       Alert.alert(
         'Insufficient Balance',
         'You do not have enough balance for this withdrawal.',
       );
       return;
     }
+
+    console.log('WITHDRAWAL DATA:', data);
+
     setWithdrawData(data);
-    if (selectedMethod === 'card') {
-      setCurrentStep('confirmation');
-    } else {
-      setCurrentStep('details');
-    }
+    setCurrentStep('confirmation');
+    // if (selectedMethod === 'card') {
+    //   setCurrentStep('confirmation');
+    // } else {
+    //   setCurrentStep('confirmation');
+    // }
   };
 
-  const handleDetailsSubmit = () => {
-    setCurrentStep('confirmation');
-  };
+  // const handleDetailsSubmit = () => {
+  //   setCurrentStep('confirmation');
+  // };
 
   const handleConfirmWithdrawal = async () => {
-    if (!withdrawData || !selectedMethod) return;
+    console.log('Confirming withdrawal...');
 
+    if (!withdrawData) return;
+
+    console.log('Processing withdrawal...');
     setIsProcessing(true);
 
-    // Simulate API call
-    setTimeout(() => {
-      setIsProcessing(false);
-      Alert.alert(
-        'Withdrawal Initiated',
-        `Your withdrawal of ZMW ${withdrawData.amount} via ${selectedMethodData?.title} has been initiated. You will receive a confirmation shortly.`,
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              resetAmount();
-              setSelectedMethod(null);
-              setWithdrawData(null);
-              setCurrentStep('method');
-              router.back();
-            },
+    await withdrawMoneyMutation.mutateAsync({
+      walletId,
+      amount: Number(withdrawData.amount),
+    });
+
+    // if (response.success) {
+    // resetAmount();
+    // setSelectedMethod(null);
+    // setWithdrawData(null);
+    // setCurrentStep('method');
+    // refetchWallet();
+    // router.back();
+    // }
+
+    Alert.alert(
+      'Withdraw Successful',
+      `Your withdrawal of ZMW ${withdrawData.amount} has been initiated. You will receive an SMS shortly.`,
+      [
+        {
+          text: 'OK',
+          onPress: () => {
+            resetAmount();
+            setSelectedMethod(null);
+            setWithdrawData(null);
+            setCurrentStep('method');
+            refetchWallet();
+            router.back();
           },
-        ],
-      );
-    }, 2000);
+        },
+      ],
+    );
+
+    // Simulate API call
+    // setTimeout(() => {
+    //   setIsProcessing(false);
+    //   Alert.alert(
+    //     'Withdrawal Initiated',
+    //     `Your withdrawal of ZMW ${withdrawData.amount} via ${selectedMethodData?.title} has been initiated. You will receive a confirmation shortly.`,
+    //     [
+    //       {
+    //         text: 'OK',
+    //         onPress: () => {
+    //           resetAmount();
+    //           setSelectedMethod(null);
+    //           setWithdrawData(null);
+    //           setCurrentStep('method');
+    //           router.back();
+    //         },
+    //       },
+    //     ],
+    //   );
+    // }, 2000);
   };
 
   const handleBack = () => {
     switch (currentStep) {
-      case 'amount':
-        setCurrentStep('method');
-        break;
-      case 'details':
-        setCurrentStep('amount');
-        break;
-      case 'confirmation':
-        if (selectedMethod === 'card') {
-          setCurrentStep('amount');
-        } else {
-          setCurrentStep('details');
-        }
-        break;
+      // case 'amount':
+      //   setCurrentStep('method');
+      //   break;
+      // case 'details':
+      //   setCurrentStep('amount');
+      //   break;
+      // case 'confirmation':
+      //   if (selectedMethod === 'card') {
+      //     setCurrentStep('amount');
+      //   } else {
+      //     setCurrentStep('details');
+      //   }
+      //   break;
       default:
         router.back();
     }
@@ -337,7 +403,7 @@ export default function WithdrawScreen() {
             >
               {selectedMethodData
                 ? selectedMethodData.title
-                : `Available: ZMW ${balance.available.toFixed(2)}`}
+                : `Available: ZMW ${balance}`}
             </Text>
           </View>
         </View>
@@ -348,9 +414,9 @@ export default function WithdrawScreen() {
         contentContainerStyle={{ padding: 20 }}
         keyboardShouldPersistTaps="handled"
       >
-        {renderStepIndicator()}
+        {/* {renderStepIndicator()} */}
 
-        {currentStep === 'method' && (
+        {/* {currentStep === 'method' && (
           <Card>
             <Text
               style={{
@@ -433,7 +499,7 @@ export default function WithdrawScreen() {
               );
             })}
           </Card>
-        )}
+        )} */}
 
         {currentStep === 'amount' && (
           <Card>
@@ -464,7 +530,7 @@ export default function WithdrawScreen() {
               )}
             />
 
-            <Controller
+            {/* <Controller
               control={amountControl}
               name="pin"
               render={({ field: { onChange, onBlur, value } }) => (
@@ -480,9 +546,9 @@ export default function WithdrawScreen() {
                   maxLength={4}
                 />
               )}
-            />
+            /> */}
 
-            <Controller
+            {/* <Controller
               control={amountControl}
               name="reference"
               render={({ field: { onChange, onBlur, value } }) => (
@@ -495,10 +561,10 @@ export default function WithdrawScreen() {
                   error={amountErrors.reference?.message}
                 />
               )}
-            />
+            /> */}
 
             {/* Fee Information */}
-            {selectedMethodData && watchedAmount && (
+            {/* {selectedMethodData && watchedAmount && (
               <View
                 style={{
                   backgroundColor: colors.gray[50],
@@ -581,7 +647,7 @@ export default function WithdrawScreen() {
                   </View>
                 </View>
               </View>
-            )}
+            )} */}
 
             <Button onPress={handleAmountSubmit(handleAmountNext)}>
               Continue
@@ -589,7 +655,7 @@ export default function WithdrawScreen() {
           </Card>
         )}
 
-        {currentStep === 'details' && selectedMethod && (
+        {/* {currentStep === 'details' && selectedMethod && (
           <Card>
             <Text
               style={{
@@ -799,24 +865,65 @@ export default function WithdrawScreen() {
               </>
             )}
           </Card>
-        )}
+        )} */}
 
-        {currentStep === 'confirmation' &&
-          withdrawData &&
-          selectedMethodData && (
-            <>
-              <Card style={{ marginBottom: 20 }}>
+        {currentStep === 'confirmation' && withdrawData && (
+          <>
+            <Card style={{ marginBottom: 20 }}>
+              <Text
+                style={{
+                  fontSize: 18,
+                  fontWeight: '600',
+                  color: colors.gray[900],
+                  marginBottom: 20,
+                }}
+              >
+                Confirm Withdrawal
+              </Text>
+
+              <View style={{ marginBottom: 16 }}>
                 <Text
                   style={{
-                    fontSize: 18,
-                    fontWeight: '600',
-                    color: colors.gray[900],
-                    marginBottom: 20,
+                    fontSize: 14,
+                    color: colors.gray[600],
+                    marginBottom: 4,
                   }}
                 >
-                  Confirm Withdrawal
+                  Method:
                 </Text>
+                <Text
+                  style={{
+                    fontSize: 16,
+                    fontWeight: '500',
+                    color: colors.gray[900],
+                  }}
+                >
+                  {selectedMethodData?.title || 'Withdrawal'}
+                </Text>
+              </View>
 
+              <View style={{ marginBottom: 16 }}>
+                <Text
+                  style={{
+                    fontSize: 14,
+                    color: colors.gray[600],
+                    marginBottom: 4,
+                  }}
+                >
+                  Amount:
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 24,
+                    fontWeight: 'bold',
+                    color: colors.primary,
+                  }}
+                >
+                  ZMW {withdrawData.amount}
+                </Text>
+              </View>
+
+              {/* {withdrawData.reference && (
                 <View style={{ marginBottom: 16 }}>
                   <Text
                     style={{
@@ -825,7 +932,7 @@ export default function WithdrawScreen() {
                       marginBottom: 4,
                     }}
                   >
-                    Method:
+                    Reference:
                   </Text>
                   <Text
                     style={{
@@ -834,134 +941,110 @@ export default function WithdrawScreen() {
                       color: colors.gray[900],
                     }}
                   >
-                    {selectedMethodData.title}
+                    {withdrawData.reference}
                   </Text>
                 </View>
+              )} */}
 
-                <View style={{ marginBottom: 16 }}>
+              {/* <View style={{ marginBottom: 16 }}>
+                <Text
+                  style={{
+                    fontSize: 14,
+                    color: colors.gray[600],
+                    marginBottom: 4,
+                  }}
+                >
+                  Transaction Fee:
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 16,
+                    fontWeight: '500',
+                    color: colors.gray[900],
+                  }}
+                >
+                  {selectedMethodData.fee}
+                </Text>
+              </View> */}
+
+              {/* <View
+                style={{
+                  borderTopWidth: 1,
+                  borderTopColor: colors.gray[200],
+                  paddingTop: 16,
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                  }}
+                >
                   <Text
                     style={{
-                      fontSize: 14,
-                      color: colors.gray[600],
-                      marginBottom: 4,
+                      fontSize: 16,
+                      fontWeight: '600',
+                      color: colors.gray[900],
                     }}
                   >
-                    Amount:
+                    Total:
                   </Text>
                   <Text
                     style={{
-                      fontSize: 24,
+                      fontSize: 20,
                       fontWeight: 'bold',
                       color: colors.primary,
                     }}
                   >
-                    ZMW {withdrawData.amount}
+                    ZMW{' '}
+                    {(
+                      Number(withdrawData.amount) +
+                      parseFloat(selectedMethodData.fee.replace('ZMW ', ''))
+                    ).toFixed(2)}
                   </Text>
                 </View>
+              </View> */}
+            </Card>
 
-                {withdrawData.reference && (
-                  <View style={{ marginBottom: 16 }}>
-                    <Text
-                      style={{
-                        fontSize: 14,
-                        color: colors.gray[600],
-                        marginBottom: 4,
-                      }}
-                    >
-                      Reference:
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 16,
-                        fontWeight: '500',
-                        color: colors.gray[900],
-                      }}
-                    >
-                      {withdrawData.reference}
-                    </Text>
-                  </View>
-                )}
-
-                <View style={{ marginBottom: 16 }}>
-                  <Text
-                    style={{
-                      fontSize: 14,
-                      color: colors.gray[600],
-                      marginBottom: 4,
-                    }}
-                  >
-                    Transaction Fee:
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 16,
-                      fontWeight: '500',
-                      color: colors.gray[900],
-                    }}
-                  >
-                    {selectedMethodData.fee}
-                  </Text>
-                </View>
-
-                <View
-                  style={{
-                    borderTopWidth: 1,
-                    borderTopColor: colors.gray[200],
-                    paddingTop: 16,
-                  }}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 16,
-                        fontWeight: '600',
-                        color: colors.gray[900],
-                      }}
-                    >
-                      Total:
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 20,
-                        fontWeight: 'bold',
-                        color: colors.primary,
-                      }}
-                    >
-                      ZMW{' '}
-                      {(
-                        Number(withdrawData.amount) +
-                        parseFloat(selectedMethodData.fee.replace('ZMW ', ''))
-                      ).toFixed(2)}
-                    </Text>
-                  </View>
-                </View>
-              </Card>
-
-              <Button
-                onPress={handleConfirmWithdrawal}
-                isLoading={isProcessing}
-                style={{ marginBottom: 12 }}
-              >
-                Confirm Withdrawal
-              </Button>
-              <Button
-                variant="outline"
-                onPress={() =>
-                  setCurrentStep(
-                    selectedMethod === 'card' ? 'amount' : 'details',
-                  )
-                }
-              >
-                Back to Details
-              </Button>
-            </>
-          )}
+            <Button
+              // onPress={handleConfirmWithdrawal}
+              onPress={() => {
+                updateConfirmPIN({ enterPIN: true });
+              }}
+              isLoading={isProcessing}
+              style={{ marginBottom: 12 }}
+            >
+              Confirm Withdrawal
+            </Button>
+            <Button
+              variant="outline"
+              onPress={() =>
+                setCurrentStep(selectedMethod === 'card' ? 'amount' : 'details')
+              }
+            >
+              Back to Details
+            </Button>
+          </>
+        )}
       </ScrollView>
+      <PINModal
+        visible={confirmPIN.enterPIN}
+        updateConfirmPIN={updateConfirmPIN}
+        onClose={() => {
+          updateConfirmPIN({ enterPIN: false });
+
+          console.log(
+            'CLOSING MODAL====>',
+            confirmPIN.pin.length,
+            MAX_PIN_LENGTH,
+          );
+
+          // JUST RUN IT
+          if (confirmPIN.pin.length == MAX_PIN_LENGTH) {
+            handleConfirmWithdrawal();
+          }
+        }}
+      />
     </SafeAreaView>
   );
 }
