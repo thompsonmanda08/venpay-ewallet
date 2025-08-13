@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "zampost-wallet",
-    "slug": "zampost-wallet",
+    "name": "ZeWallet",
+    "slug": "ze-wallet",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -21,7 +21,7 @@
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.interwebb.dev.zampost-wallet"
+      "package": "com.thompson_bgsgroup.zewallet"
     },
     "web": {
       "bundler": "metro",
@@ -48,8 +48,9 @@
         "origin": false
       },
       "eas": {
-        "projectId": ""
+        "projectId": "9f1540db-1294-48d2-be92-6b9089136fdb"
       }
-    }
+    },
+    "owner": "thompson_bgsgroup"
   }
 }
