@@ -1,25 +1,40 @@
-import { colors } from '@/constants/colors';
-import { cn } from '@/lib/utils';
 import React from 'react';
 import {
-  TouchableOpacity,
-  Text,
   ActivityIndicator,
-  TouchableOpacityProps,
+  Pressable,
+  PressableProps,
+  Text,
   View,
 } from 'react-native';
 
-interface ButtonProps extends TouchableOpacityProps {
-  variant?: 'default' | 'outline' | 'ghost' | 'link' | 'destructive';
-  color?: 'primary' | 'flat' | 'secondary' | 'destructive';
-  size?: 'default' | 'sm' | 'lg';
-  radius?: 'default' | 'sm' | 'lg' | 'full';
+import { cn } from '@/lib/utils';
+
+type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'ghost'
+  | 'link'
+  | 'destructive'
+  | 'surface';
+
+type ButtonVariantInput = ButtonVariant | 'default';
+
+type ButtonSize = 'sm' | 'md' | 'lg';
+type ButtonRadius = 'md' | 'lg' | 'xl' | 'full';
+
+interface ButtonProps extends Omit<PressableProps, 'children'> {
+  variant?: ButtonVariantInput;
+  // Back-compat aliases for older call sites.
+  color?: 'primary' | 'secondary' | 'destructive' | 'flat';
+  size?: 'default' | ButtonSize;
+  radius?: 'default' | ButtonRadius;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   isLoading?: boolean;
+  loadingText?: string;
   children: React.ReactNode;
   className?: string;
-  loadingText?: string;
   classNames?: {
     container?: string;
     text?: string;
@@ -27,11 +42,93 @@ interface ButtonProps extends TouchableOpacityProps {
   };
 }
 
+const resolveSize = (size: ButtonProps['size']): ButtonSize => {
+  if (size === 'sm' || size === 'md' || size === 'lg') return size;
+  return 'md';
+};
+
+const resolveRadius = (radius: ButtonProps['radius']): ButtonRadius => {
+  if (radius === 'md' || radius === 'lg' || radius === 'xl' || radius === 'full')
+    return radius;
+  return 'xl';
+};
+
+const resolveVariant = (
+  variant: ButtonProps['variant'],
+  color: ButtonProps['color'],
+): ButtonVariant => {
+  // Legacy `default` variant + `color` props.
+  if (variant === 'primary' || !variant) {
+    if (color === 'destructive') return 'destructive';
+    if (color === 'secondary') return 'secondary';
+    if (color === 'flat') return 'surface';
+    return variant ?? 'primary';
+  }
+  // Legacy callers pass variant="default" — map to primary.
+  if (variant === 'default') return 'primary';
+  return variant;
+};
+
+const sizeClasses: Record<ButtonSize, string> = {
+  sm: 'px-4 py-3',
+  md: 'px-5 py-4',
+  lg: 'px-6 py-5',
+};
+
+const radiusClasses: Record<ButtonRadius, string> = {
+  md: 'rounded-xl',
+  lg: 'rounded-2xl',
+  xl: 'rounded-3xl',
+  full: 'rounded-full',
+};
+
+const textSizeClasses: Record<ButtonSize, string> = {
+  sm: 'text-sm',
+  md: 'text-base',
+  lg: 'text-lg',
+};
+
+const variantContainer: Record<ButtonVariant, string> = {
+  primary:
+    'bg-foreground dark:bg-dark-foreground active:opacity-90',
+  secondary:
+    'bg-secondary-100 dark:bg-secondary-900/40 active:opacity-90',
+  outline:
+    'bg-transparent border border-foreground/20 dark:border-dark-foreground/30 active:bg-foreground/5 dark:active:bg-dark-foreground/10',
+  ghost:
+    'bg-transparent active:bg-foreground/5 dark:active:bg-dark-foreground/5',
+  link: 'bg-transparent !px-0 !py-0',
+  destructive:
+    'bg-destructive active:opacity-90',
+  surface:
+    'bg-surface dark:bg-dark-surface active:opacity-80',
+};
+
+const variantText: Record<ButtonVariant, string> = {
+  primary: 'text-background dark:text-dark-background',
+  secondary: 'text-secondary-800 dark:text-secondary-100',
+  outline: 'text-foreground dark:text-dark-foreground',
+  ghost: 'text-foreground dark:text-dark-foreground',
+  link: 'text-primary underline underline-offset-4',
+  destructive: 'text-white',
+  surface: 'text-foreground dark:text-dark-foreground',
+};
+
+const variantSpinnerColor: Record<ButtonVariant, string> = {
+  primary: '#FAF6F0',
+  secondary: '#85402A',
+  outline: '#1F1611',
+  ghost: '#1F1611',
+  link: '#C56B3C',
+  destructive: '#FFFFFF',
+  surface: '#1F1611',
+};
+
 export const Button = ({
-  color = 'primary',
-  variant = 'default',
-  size = 'default',
-  radius = 'default',
+  variant,
+  color,
+  size,
+  radius,
   leftIcon,
   rightIcon,
   isLoading = false,
@@ -42,95 +139,30 @@ export const Button = ({
   disabled,
   ...props
 }: ButtonProps) => {
-  const getContainerClasses = () => {
-    let classes = 'flex-row items-center justify-center ';
+  const v = resolveVariant(variant, color);
+  const s = resolveSize(size);
+  const r = resolveRadius(radius);
 
-    // Size classes
-    if (size === 'sm') {
-      classes += 'px-3 py-3 ';
-    } else if (size === 'lg') {
-      classes += 'px-6 py-7 ';
-    } else {
-      classes += 'px-5 py-5 ';
-    }
+  const containerClasses = cn(
+    'flex-row items-center justify-center',
+    sizeClasses[s],
+    radiusClasses[r],
+    variantContainer[v],
+    (disabled || isLoading) && v !== 'link' ? 'opacity-60' : '',
+    className,
+    classNames?.container,
+  );
 
-    if (radius === 'sm') {
-      classes += 'rounded-sm ';
-    } else if (radius === 'full') {
-      classes += 'rounded-full ';
-    } else {
-      classes += 'rounded-2xl ';
-    }
-
-    // Variant classes
-    if (variant === 'default') {
-      classes += 'bg-primary ';
-      classes += disabled || isLoading ? 'opacity-80 ' : '';
-    } else if (variant === 'outline') {
-      classes += 'border !bg-transparent text-primary';
-      classes += disabled || isLoading ? 'opacity-50 ' : '';
-    } else if (variant === 'ghost') {
-      classes += 'bg-transparent ';
-      classes += disabled || isLoading ? 'opacity-50 ' : '';
-    } else if (variant === 'destructive') {
-      classes += 'bg-destructive border-destructive';
-      classes += disabled || isLoading ? 'opacity-80 ' : '';
-    } else if (variant === 'link') {
-      classes += '!bg-transparent p-0 ';
-    }
-
-    // Color classes
-    if (color === 'primary') {
-      classes += 'bg-primary border-primary';
-      classes += disabled || isLoading ? 'opacity-80 ' : '';
-    } else if (color === 'destructive' && variant === 'outline') {
-      classes += 'bg-transparent border-destructive';
-    } else if (color === 'destructive') {
-      classes += 'bg-destructive border-destructive';
-      classes += disabled || isLoading ? 'opacity-80 ' : '';
-    }
-
-    return cn(classes, className, classNames?.container);
-  };
-
-  const getTextClasses = () => {
-    let classes = '!font-semibold ';
-
-    // Size classes
-    if (size === 'sm') {
-      classes += 'text-base ';
-    } else if (size === 'lg') {
-      classes += 'text-xl ';
-    } else {
-      classes += 'text-lg ';
-    }
-
-    // Variant classes
-    if (variant == 'default') {
-      classes += 'text-white ';
-    } else if (variant == 'outline') {
-      classes += '!text-primary ';
-    } else if (variant == 'ghost') {
-      classes += 'text-primary ';
-    } else if (variant == 'destructive') {
-      classes += ' ';
-    } else if (variant == 'link') {
-      classes += '!text-primary !bg-transparent underline ';
-    }
-
-    // Color classes
-    if (color === 'primary') {
-      classes += 'text-white';
-    } else if (color === 'destructive' && variant === 'outline') {
-      classes += 'text-destructive';
-    }
-
-    return cn(classes, classNames?.text);
-  };
+  const textClasses = cn(
+    'font-semibold tracking-tight',
+    textSizeClasses[s],
+    variantText[v],
+    classNames?.text,
+  );
 
   return (
-    <TouchableOpacity
-      className={getContainerClasses()}
+    <Pressable
+      className={containerClasses}
       disabled={disabled || isLoading}
       {...props}
     >
@@ -138,28 +170,22 @@ export const Button = ({
         <View className="flex-row items-center justify-center">
           <ActivityIndicator
             size="small"
-            color={
-              variant === 'default' || variant === 'destructive'
-                ? '#ffffff'
-                : colors.primary
-            }
-            className="mr-2"
+            color={variantSpinnerColor[v]}
+            style={{ marginRight: loadingText ? 8 : 0 }}
           />
-          {loadingText && (
-            <Text className={getTextClasses()}>
-              {loadingText || 'Please wait...'}
-            </Text>
-          )}
+          {loadingText ? <Text className={textClasses}>{loadingText}</Text> : null}
         </View>
-      ) : leftIcon ? (
-        <View className={cn('mr-2', classNames?.icon)}>{leftIcon}</View>
-      ) : null}
-
-      {!isLoading && <Text className={getTextClasses()}>{children}</Text>}
-
-      {rightIcon && !isLoading && (
-        <View className={cn('ml-2', classNames?.icon)}>{rightIcon}</View>
+      ) : (
+        <>
+          {leftIcon ? (
+            <View className={cn('mr-2', classNames?.icon)}>{leftIcon}</View>
+          ) : null}
+          <Text className={textClasses}>{children}</Text>
+          {rightIcon ? (
+            <View className={cn('ml-2', classNames?.icon)}>{rightIcon}</View>
+          ) : null}
+        </>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 };

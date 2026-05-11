@@ -1,51 +1,56 @@
-import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  RefreshControl,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import {
+  ArrowRight,
+  BanknoteIcon,
+  Bell,
+  ClipboardListIcon,
   Eye,
   EyeOff,
-  RotateCcw,
-  Send,
-  Bell,
   HandCoinsIcon,
-  BanknoteIcon,
-  ClipboardListIcon,
+  HistoryIcon,
+  Send,
 } from 'lucide-react-native';
-import { useAuthStore } from '@/stores/authStore';
-import { colors, primary } from '@/constants/colors';
-import { useWalletStore } from '@/stores/walletStore';
-import { useTransactions } from '@/services/transaction-services';
-import { formatCurrency } from '@/lib/utils';
-import { useUserProfile, useWallet } from '@/services/account-services';
-import { UserAvatar } from '@/components/UserAvatar';
-import { useQueryClient } from '@tanstack/react-query';
-import { Spinner } from '@/components/ui/spinner';
-import { TransactionItem } from '@/components/TransactionItem';
-import { SendMoneyForm } from '@/components/SendMoneyModal';
-import { Transaction, User } from '@/types';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import Animated, {
+  FadeInDown,
+  FadeInUp,
+} from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { EmptyState } from '@/components/EmptyState';
+import { QuickActionButton } from '@/components/QuickActionButton';
+import { SendMoneyForm } from '@/components/SendMoneyModal';
+import { TransactionItem } from '@/components/TransactionItem';
+import { useTheme } from '@/components/providers/theme-provider';
+import { Spinner } from '@/components/ui/spinner';
+import { Eyebrow, Money } from '@/components/ui/typography';
+import { UserAvatar } from '@/components/UserAvatar';
+import { useUserProfile, useWallet } from '@/services/account-services';
+import { useTransactions } from '@/services/transaction-services';
+import { useAuthStore } from '@/stores/authStore';
+import { useWalletStore } from '@/stores/walletStore';
+import { Transaction, User } from '@/types';
 
 export default function HomeScreen() {
   const queryClient = useQueryClient();
+  const { palette } = useTheme();
+
   const { isBalanceVisible, toggleBalanceVisibility } = useWalletStore();
-
-  const { isAuthenticated, setUser, user: currentUser } = useAuthStore();
-
   const { setSelectedTransaction } = useWalletStore();
+  const { isAuthenticated, setUser, user: currentUser } = useAuthStore();
 
   const { data: userProfile } = useUserProfile();
   const user = (currentUser || userProfile?.data) as User;
 
-  // Use new wallet hook
   const {
     data: walletData,
     isLoading: walletLoading,
@@ -63,13 +68,11 @@ export default function HomeScreen() {
   } = useTransactions({
     walletId: walletData?.data?.wallet_id?.toString() || '',
     page: 1,
-    limit: 6,
+    limit: 5,
   });
 
   const recentTransactions =
     (transactionsRes?.data?.transactions as Transaction[]) || [];
-
-  // Get wallet balance from API response
   const balance = walletData?.data?.available_balance || 0;
 
   const [showTransferForm, setShowTransferForm] = useState(false);
@@ -77,23 +80,6 @@ export default function HomeScreen() {
   const handleRefresh = async () => {
     await Promise.all([refetchWallet(), refetch()]);
     queryClient.invalidateQueries();
-  };
-
-  const formatBalance = (
-    amount: number | string | undefined | null,
-  ): string => {
-    // Handle all cases where amount might be invalid
-    const numericAmount =
-      typeof amount === 'number'
-        ? amount
-        : typeof amount === 'string'
-          ? parseFloat(amount)
-          : 0;
-
-    // Ensure we have a valid number (handle NaN cases from parseFloat)
-    const safeAmount = Number.isFinite(numericAmount) ? numericAmount : 0;
-
-    return isBalanceVisible ? formatCurrency(safeAmount) : 'ZMW ••••••';
   };
 
   useEffect(() => {
@@ -104,318 +90,267 @@ export default function HomeScreen() {
 
   const QUICK_ACTIONS = [
     {
-      title: 'Send ',
+      label: 'Send',
       Icon: Send,
+      emphasis: 'primary' as const,
       onPress: () => setShowTransferForm(true),
     },
-
     {
-      title: 'Deposit',
+      label: 'Top up',
       Icon: HandCoinsIcon,
-      onPress: () => {
-        router.push('/deposit');
-      },
+      onPress: () => router.push('/deposit'),
     },
     {
-      title: 'Withdraw',
+      label: 'Withdraw',
       Icon: BanknoteIcon,
-      onPress: () => {
-        router.push('/withdraw');
-      },
+      onPress: () => router.push('/withdraw'),
     },
     {
-      title: 'History',
-      Icon: RotateCcw,
-      onPress: () => {
-        router.push('/(tabs)/history');
-      },
+      label: 'History',
+      Icon: HistoryIcon,
+      onPress: () => router.push('/(tabs)/history'),
     },
   ];
 
+  const firstName = user?.first_name ?? 'Welcome';
+  const greeting = (() => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  })();
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView className="flex-1 bg-background dark:bg-dark-background" edges={['top']}>
       <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 140 }}
         refreshControl={
           <RefreshControl
             refreshing={walletLoading}
             onRefresh={handleRefresh}
-            tintColor={colors.primary}
+            tintColor={palette.mutedForeground}
           />
         }
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <View
-          style={{
-            paddingHorizontal: 20,
-            paddingTop: Platform.OS === 'ios' ? 20 : 40,
-            paddingBottom: 24,
-          }}
+        <Animated.View
+          entering={FadeInDown.duration(450)}
+          className="flex-row items-center justify-between px-6 pt-2 pb-6"
         >
-          <View className="flex-row items-center justify-between mb-6">
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View
-                className=""
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: colors.gray[300],
-                  marginRight: 12,
-                  overflow: 'hidden',
-                }}
-              >
-                <UserAvatar
-                  name={`${user?.first_name} ${user?.last_name}`}
-                  size={48}
-                  // style={{ width: 48, height: 48 }}
-                  // resizeMode="cover"
-                />
-              </View>
-              <View>
-                <Text
-                  style={{
-                    fontSize: 18,
-                    fontWeight: '600',
-                    color: colors.gray[900],
-                    marginBottom: 2,
-                  }}
-                >
-                  {user?.first_name} {user?.last_name}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: colors.gray[500],
-                  }}
-                >
-                  {user?.phone}
-                </Text>
-              </View>
-            </View>
-            <TouchableOpacity
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 28,
-                backgroundColor: colors.white,
-                justifyContent: 'center',
-                alignItems: 'center',
-                marginBottom: 8,
-                shadowColor: colors.gray[400],
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.1,
-                shadowRadius: 4,
-                elevation: 3,
-              }}
-            >
-              <Bell size={20} color={colors.primary} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Balance Card */}
-          <View
-            style={{
-              backgroundColor: colors.primary,
-              borderRadius: 20,
-              padding: 24,
-              marginBottom: 24,
-              position: 'relative',
-              overflow: 'hidden',
-            }}
-          >
-            {/* Gradient overlay circles */}
-            <View
-              style={{
-                position: 'absolute',
-                top: -40,
-                right: -40,
-                width: 120,
-                height: 120,
-                borderRadius: 60,
-                backgroundColor: 'rgba(255, 255, 255, 0.1)',
-              }}
+          <View className="flex-row items-center">
+            <UserAvatar
+              name={`${user?.first_name ?? ''} ${user?.last_name ?? ''}`}
+              imageUrl={user?.profile_picture}
+              size={44}
             />
-            <View
-              style={{
-                position: 'absolute',
-                bottom: -20,
-                left: -20,
-                width: 80,
-                height: 80,
-                borderRadius: 40,
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-              }}
-            />
-
-            <View className="absolute top-5 right-6">
-              {!user?.user_id || walletLoading ? (
-                <ActivityIndicator
-                  size="small"
-                  color="rgba(255, 255, 255, 0.8)"
-                />
-              ) : (
-                <TouchableOpacity onPress={toggleBalanceVisibility}>
-                  {isBalanceVisible ? (
-                    <Eye size={24} color="rgba(255, 255, 255, 0.8)" />
-                  ) : (
-                    <EyeOff size={24} color="rgba(255, 255, 255, 0.8)" />
-                  )}
-                </TouchableOpacity>
-              )}
-            </View>
-
-            <View className="relative flex-row justify-center items-center">
-              <View className="items-center justify-center w-full">
-                <Text className="font-medium text-xl text-white/80 mb-4">
-                  Balance
-                </Text>
-                <Text className="font-black text-4xl text-white mb-4">
-                  {formatBalance(balance)}
-                </Text>
-              </View>
-            </View>
-
-            {/* <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <View>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: 'rgba(255, 255, 255, 0.6)',
-                    marginBottom: 4,
-                  }}
-                >
-                  1234 •••• •••• 5678
-                </Text>
-              </View>
-
-              <View className="rounded-md bg-white">
-                <Image
-                  source={images.logoIcon}
-                  className="w-[60px] h-[40px]"
-                  resizeMode="contain"
-                />
-              </View>
-            </View> */}
-          </View>
-        </View>
-
-        {/* Quick Actions */}
-        <View style={{ paddingHorizontal: 20, marginBottom: 32 }}>
-          <View className="flex-row justify-around">
-            {QUICK_ACTIONS.map(({ onPress, Icon, title }, index) => (
-              <TouchableOpacity
-                key={index}
-                onPress={onPress}
-                style={{
-                  alignItems: 'center',
-                  flex: 1,
-                }}
-                activeOpacity={0.8}
-              >
-                <View
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: 28,
-                    backgroundColor: colors.white,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    marginBottom: 8,
-                    shadowColor: colors.gray[400],
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.1,
-                    shadowRadius: 4,
-                    elevation: 3,
-                  }}
-                >
-                  <Icon size={24} color={colors.primary} />
-                </View>
-                <Text className="text-center text-primary font-medium">
-                  {title}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* RECENT TRANSACTIONS */}
-        <View
-          style={{ paddingHorizontal: 20, marginTop: 24, marginBottom: 20 }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 16,
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 18,
-                fontWeight: '600',
-                color: colors.gray[900],
-              }}
-            >
-              Recent Transactions
-            </Text>
-            <TouchableOpacity onPress={() => router.push('/history')}>
+            <View className="ml-3">
+              <Eyebrow>{greeting}</Eyebrow>
               <Text
                 style={{
-                  fontSize: 14,
-                  color: primary[500],
-                  fontWeight: '500',
+                  fontFamily: 'Fraunces_500Medium',
+                  letterSpacing: -0.5,
                 }}
+                className="text-xl text-foreground dark:text-dark-foreground"
               >
-                View All
+                {firstName}.
               </Text>
-            </TouchableOpacity>
+            </View>
+          </View>
+          <Pressable className="h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated">
+            <Bell size={18} color={palette.foreground} />
+            <View className="absolute top-3 right-3 h-1.5 w-1.5 rounded-full bg-primary" />
+          </Pressable>
+        </Animated.View>
+
+        {/* Balance hero */}
+        <Animated.View
+          entering={FadeInUp.delay(120).duration(550)}
+          className="px-6"
+        >
+          <View className="overflow-hidden rounded-[32px] bg-foreground dark:bg-primary">
+            {/* Decorative wash */}
+            <View
+              pointerEvents="none"
+              className="absolute -top-16 -right-12 h-44 w-44 rounded-full bg-primary/30 dark:bg-white/15"
+            />
+            <View
+              pointerEvents="none"
+              className="absolute -bottom-12 -left-12 h-36 w-36 rounded-full bg-primary/15 dark:bg-white/10"
+            />
+
+            <View className="px-6 pt-6 pb-5">
+              <View className="flex-row items-center justify-between">
+                <Text
+                  style={{
+                    fontFamily: 'PlusJakartaSans_600SemiBold',
+                    letterSpacing: 1.5,
+                  }}
+                  className="text-[11px] uppercase text-white/60"
+                >
+                  Available balance
+                </Text>
+                {walletLoading || !user?.user_id ? (
+                  <ActivityIndicator size="small" color="rgba(255,255,255,0.7)" />
+                ) : (
+                  <Pressable
+                    onPress={toggleBalanceVisibility}
+                    className="h-9 w-9 items-center justify-center rounded-full bg-white/10"
+                  >
+                    {isBalanceVisible ? (
+                      <Eye size={16} color="#FFFFFF" />
+                    ) : (
+                      <EyeOff size={16} color="#FFFFFF" />
+                    )}
+                  </Pressable>
+                )}
+              </View>
+
+              <View className="mt-4">
+                {isBalanceVisible ? (
+                  <Money
+                    value={Number(balance) || 0}
+                    size="hero"
+                    className="text-white"
+                    style={{ color: '#FFFFFF' }}
+                  />
+                ) : (
+                  <Text
+                    style={{
+                      fontFamily: 'Fraunces_500Medium',
+                      letterSpacing: -1,
+                      fontSize: 52,
+                      lineHeight: 72,
+                      includeFontPadding: false,
+                      paddingVertical: 4,
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    ZMW ••••••
+                  </Text>
+                )}
+              </View>
+
+              <View className="mt-4 flex-row items-center justify-between border-t border-white/15 pt-4">
+                <View>
+                  <Text
+                    style={{
+                      fontFamily: 'PlusJakartaSans_600SemiBold',
+                      letterSpacing: 1.5,
+                    }}
+                    className="text-[10px] uppercase text-white/60"
+                  >
+                    Account
+                  </Text>
+                  <Text
+                    style={{
+                      fontFamily: 'JetBrainsMono_500Medium',
+                      letterSpacing: 1,
+                    }}
+                    className="mt-1 text-xs text-white/90"
+                  >
+                    {user?.user_id
+                      ? `•••• ${String(user.user_id).slice(-4).toUpperCase()}`
+                      : '•••• ••••'}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => router.push('/(tabs)/history')}
+                  className="flex-row items-center rounded-full bg-white/10 px-4 py-2"
+                >
+                  <Text
+                    style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+                    className="text-xs text-white"
+                  >
+                    Statements
+                  </Text>
+                  <ArrowRight
+                    size={14}
+                    color="#FFFFFF"
+                    style={{ marginLeft: 6 }}
+                  />
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Animated.View>
+
+        {/* Quick actions */}
+        <Animated.View
+          entering={FadeInUp.delay(220).duration(550)}
+          className="mt-6 px-6"
+        >
+          <View className="flex-row gap-3">
+            {QUICK_ACTIONS.map((action) => (
+              <QuickActionButton
+                key={action.label}
+                label={action.label}
+                Icon={action.Icon}
+                emphasis={action.emphasis}
+                onPress={action.onPress}
+              />
+            ))}
+          </View>
+        </Animated.View>
+
+        {/* Recent transactions */}
+        <Animated.View
+          entering={FadeInUp.delay(320).duration(550)}
+          className="mt-10 px-6"
+        >
+          <View className="mb-2 flex-row items-end justify-between">
+            <View>
+              <Eyebrow>Activity</Eyebrow>
+              <Text
+                style={{ fontFamily: 'Fraunces_500Medium', letterSpacing: -0.5 }}
+                className="mt-1 text-2xl text-foreground dark:text-dark-foreground"
+              >
+                Recent movements
+              </Text>
+            </View>
+            <Pressable onPress={() => router.push('/history')}>
+              <Text
+                style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+                className="text-sm text-primary"
+              >
+                View all
+              </Text>
+            </Pressable>
           </View>
 
           {transactionsLoading ? (
             <Spinner
-              size={80}
-              loadingText="Please wait..."
-              classNames={{
-                base: 'mt-12 mb-12',
-              }}
+              size={32}
+              tone="muted"
+              loadingText="Loading transactions"
+              classNames={{ base: 'py-10' }}
             />
           ) : recentTransactions.length > 0 ? (
-            recentTransactions.map((transaction) => (
-              <TransactionItem
-                key={transaction.reference_id}
-                transaction={transaction}
-                onPress={() => {
-                  setSelectedTransaction(transaction as Transaction);
-                  router.push({
-                    pathname: '/transaction/[id]',
-                    params: { id: transaction.reference_id },
-                  });
-                }}
-              />
-            ))
+            <View className="mt-2">
+              {recentTransactions.map((transaction, idx) => (
+                <TransactionItem
+                  key={transaction.reference_id || idx}
+                  transaction={transaction}
+                  showSeparator={idx !== recentTransactions.length - 1}
+                  onPress={() => {
+                    setSelectedTransaction(transaction);
+                    router.push({
+                      pathname: '/transaction/[id]',
+                      params: { id: transaction.reference_id },
+                    });
+                  }}
+                />
+              ))}
+            </View>
           ) : (
             <EmptyState
-              title="No transactions"
-              classNames={{
-                title: 'text-primary',
-
-                wrapper: 'pt-20 pb-20',
-              }}
-              message="You do not have any transactions yet."
-              icon={<ClipboardListIcon color={primary[200]} size={80} />}
+              title="A clean slate"
+              message="Your future transactions will appear here. Send your first payment to get started."
+              icon={<ClipboardListIcon color={palette.mutedForeground} size={28} />}
+              classNames={{ wrapper: 'py-12' }}
             />
           )}
-        </View>
+        </Animated.View>
       </ScrollView>
 
       <SendMoneyForm

@@ -1,46 +1,47 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Building2,
+  CheckCircle2,
   Smartphone,
   User,
   WalletIcon,
   X,
 } from 'lucide-react-native';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
-  Text,
-  View,
-  Modal,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
-  Platform,
-  ScrollView,
-  KeyboardAvoidingView,
   Alert,
-  Keyboard,
   Dimensions,
-  StyleSheet,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TouchableWithoutFeedback,
+  View,
 } from 'react-native';
+import { z } from 'zod';
 
-import { colors, primary } from '@/constants/colors';
-import { Input } from './ui/input';
-import { Button } from './ui/button';
-import { Card } from './ui/card';
-import { useSendMoney } from '@/services/transaction-services';
+import DialpadKeypad from '@/components/DialPadKeypad';
+import DialpadPin from '@/components/DialPadPin';
+import { UserAvatar } from '@/components/UserAvatar';
+import { useTheme } from '@/components/providers/theme-provider';
+import { AlertBox } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { Eyebrow, Money } from '@/components/ui/typography';
+import { MAX_PIN_LENGTH } from '@/constants';
 import {
   lookupUser,
   useUserProfile,
   useWallet,
 } from '@/services/account-services';
-import { Controller, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { UserAvatar } from './UserAvatar';
-import { Spinner } from './ui/spinner';
+import { useSendMoney } from '@/services/transaction-services';
+import { cn } from '@/lib/utils';
 import { User as UserType } from '@/types';
-import { MAX_PIN_LENGTH } from '@/constants';
-import DialpadPin from './DialPadPin';
-import DialpadKeypad from './DialPadKeypad';
-import { useNavigation } from '@react-navigation/native';
 
 const transferSchema = z.object({
   recipient: z.string().min(1, 'Recipient is required'),
@@ -51,41 +52,44 @@ const transferSchema = z.object({
       (val) => !isNaN(Number(val)) && Number(val) > 0,
       'Amount must be greater than 0',
     ),
-  // description: z.string().min(1, 'Description is required'),
 });
 
 type TransferFormData = z.infer<typeof transferSchema>;
 
-interface CreateListModalProps {
+interface SendMoneyFormProps {
   visible: boolean;
   onClose: () => void;
   initialValues?: any;
 }
 
-const { width, height } = Dimensions.get('window');
-
+const { width } = Dimensions.get('window');
 const dialPadContent = [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, 'X'];
-
-const dialPadSize = width * 0.2;
-const dialPadTextSize = dialPadSize * 0.4;
-
+const dialPadSize = Math.min(width * 0.2, 76);
+const dialPadTextSize = dialPadSize * 0.42;
 const pinLength = MAX_PIN_LENGTH;
-const pinContainerSize = width / 2;
-const pinSize = pinContainerSize / pinLength;
+const pinDotSize = 14;
 
-export const SendMoneyForm: React.FC<CreateListModalProps> = ({
+const TRANSFER_TYPES = [
+  { id: 'wallet' as const, label: 'Wallet', Icon: WalletIcon },
+  { id: 'mobile' as const, label: 'MoMo', Icon: Smartphone },
+  { id: 'bank' as const, label: 'Bank', Icon: Building2 },
+];
+
+const RECENT = ['John Mwanza', 'Mary Banda', 'Peter Phiri'];
+
+export const SendMoneyForm: React.FC<SendMoneyFormProps> = ({
   visible,
   onClose,
-  initialValues,
 }) => {
-  const [transferType, setTransferType] = useState<
-    'wallet' | 'bank' | 'mobile'
-  >('wallet');
+  const { palette } = useTheme();
+  const [transferType, setTransferType] = useState<'wallet' | 'bank' | 'mobile'>(
+    'wallet',
+  );
   const [lookupResult, setLookupResult] = useState<any>(null);
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [lookupError, setLookupError] = useState<string>('');
   const [lookupTimer, setLookupTimer] = useState<NodeJS.Timeout | null>(null);
-
+  const [code, setCode] = useState<number[]>([]);
   const [confirmPIN, setConfirmPIN] = useState({
     pin: '',
     enterPIN: false,
@@ -99,54 +103,39 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
 
   const { data: userProfile } = useUserProfile();
   const user = userProfile?.data as UserType;
-
-  const navigation = useNavigation();
-  const [code, setCode] = useState<number[]>([]);
-
-  // Use new wallet hook
-  const {
-    data: walletData,
-    isLoading: walletLoading,
-    refetch: refetchWallet,
-  } = useWallet(user?.user_id?.toString());
-
+  const { data: walletData, refetch: refetchWallet } = useWallet(
+    user?.user_id?.toString(),
+  );
   const walletId = walletData?.data?.wallet_id?.toString() || '';
-  const balance = walletData?.data?.available_balance || 0;
+  const balance = parseFloat(walletData?.data?.available_balance || '0');
 
   const {
     control,
     handleSubmit,
     formState: { errors },
     reset,
+    watch,
   } = useForm<TransferFormData>({
     resolver: zodResolver(transferSchema),
-    defaultValues: {
-      recipient: '',
-      amount: '',
-      // description: '',
-    },
+    defaultValues: { recipient: '', amount: '' },
   });
 
-  // Cleanup timer on unmount
+  const amount = watch('amount');
+
   useEffect(() => {
     return () => {
-      if (lookupTimer) {
-        clearTimeout(lookupTimer);
-      }
+      if (lookupTimer) clearTimeout(lookupTimer);
     };
   }, [lookupTimer]);
 
-  // Phone lookup function
   const handlePhoneLookup = async (phone: string) => {
     if (!phone || phone.length < 10) {
       setLookupResult(null);
       setLookupError('');
       return;
     }
-
     setIsLookingUp(true);
     setLookupError('');
-
     try {
       const result = await lookupUser(phone);
       if (result.success && result.data) {
@@ -154,83 +143,47 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
         setLookupError('');
       } else {
         setLookupResult(null);
-        setLookupError('User not found with this phone number');
+        setLookupError('No VenPay user with this number');
       }
-    } catch (error) {
+    } catch {
       setLookupResult(null);
-      setLookupError('Failed to lookup user. Please try again.');
+      setLookupError('Lookup failed. Try again.');
     } finally {
       setIsLookingUp(false);
     }
   };
 
   const onSubmit = async (data: TransferFormData) => {
-    // For wallet transfers, ensure user lookup was successful
     if (balance < Number(data.amount)) {
-      Alert.alert(
-        'Insufficient Balance',
-        'You do not have enough balance for this transaction.',
-      );
+      Alert.alert('Insufficient balance', 'You do not have enough funds.');
       return;
     }
-
     if (transferType === 'wallet' && !lookupResult) {
-      Alert.alert(
-        'Invalid Recipient',
-        'Please enter a valid mobile number of a registered user.',
-      );
+      Alert.alert('Invalid recipient', 'Enter a valid VenPay number.');
       return;
     }
-
     if (!confirmPIN.enterPIN) {
       updateConfirmPIN({ enterPIN: true });
       return;
     }
-
-    // if (confirmPIN.pin.length < 4) {
-    //   Alert.alert('Invalid PIN', 'Please enter a valid PIN.');
-    //   console.log('Invalid PIN', confirmPIN);
-
-    //   setCode([]);
-    //   setConfirmPIN({ pin: '', enterPIN: true, isConfirmed: false });
-    //   return;
-    // }
-
-    // if (confirmPIN.pin !== user?.pin) {
-    //   Alert.alert('Invalid PIN', 'Please enter a valid PIN.');
-    //   return;
-    // }
-
-    console.log('Processing transfer...', confirmPIN);
-
     try {
-      const response = await sendMoneyMutation.mutateAsync({
+      await sendMoneyMutation.mutateAsync({
         fromWalletId: walletId,
         amount: Number(data.amount),
-        // description: data.description,
-        toUserId: transferType === 'wallet' ? lookupResult?.user_id : undefined,
+        toUserId:
+          transferType === 'wallet' ? lookupResult?.user_id : undefined,
       });
-
-      // if (response.success) {
-      //   reset();
-      //   setLookupResult(null);
-      //   setLookupError('');
-      //   onClose();
-      //   refetchWallet();
-      // }
-
       Alert.alert(
-        'Transfer Successful',
-        `ZMW ${data.amount} has been sent to ${transferType === 'wallet' ? lookupResult?.first_name + ' ' + lookupResult?.last_name : data.recipient}`,
-        [
-          {
-            text: 'OK',
-            onPress: () => handleClose(),
-          },
-        ],
+        'Transfer sent',
+        `ZMW ${data.amount} sent to ${
+          transferType === 'wallet'
+            ? `${lookupResult?.first_name} ${lookupResult?.last_name}`
+            : data.recipient
+        }.`,
+        [{ text: 'Done', onPress: handleClose }],
       );
     } catch {
-      Alert.alert('Transfer Failed', 'Please try again.');
+      Alert.alert('Transfer failed', 'Please try again.');
     }
   };
 
@@ -252,71 +205,71 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
       onRequestClose={handleClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
-        enabled
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 36} // Adjust as needed
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          {confirmPIN.enterPIN ? (
-            <View className="flex-1 bg-foreground/5 dark:bg-dark-background/80 backdrop-blur-sm justify-end">
+          <View
+            className="flex-1 justify-end"
+            style={{ backgroundColor: 'rgba(31, 22, 17, 0.45)' }}
+          >
+            {confirmPIN.enterPIN ? (
               <View
-                style={{
-                  // backgroundColor: colors.card,
-                  // borderTopLeftRadius: 20,
-                  // borderTopRightRadius: 20,
-                  paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-                  maxHeight: '100%',
-                }}
-                className={
-                  'w-full rounded-t-3xl absolute bottom-0 bg-card dark:bg-dark-card'
-                }
+                className="rounded-t-[36px] border-t border-border bg-background dark:border-dark-border dark:bg-dark-background"
+                style={{ paddingBottom: Platform.OS === 'ios' ? 40 : 24 }}
               >
-                <View className="py-6 relative border-b border-border dark:border-dark-border">
-                  <Text className="text-lg font-semibold text-foreground dark:text-dark-foreground px-4 text-center">
-                    Authorization
-                  </Text>
-                  <TouchableOpacity
-                    className="absolute right-4 top-4 p-2"
-                    onPress={() => handleClose()}
-                  >
-                    <X size={20} color={colors.textSecondary} />
-                  </TouchableOpacity>
+                <View className="items-center pt-3">
+                  <View className="h-1 w-12 rounded-full bg-hairline dark:bg-dark-hairline" />
                 </View>
-                <View style={styles.textContainer}>
-                  <Text style={styles.pinText}>Enter PIN</Text>
-                  <Text style={styles.pinSubText}>
-                    Enter your secure 5-digit PIN
-                  </Text>
+
+                <View className="px-6 pt-6">
+                  <View className="flex-row items-start justify-between">
+                    <View className="flex-1">
+                      <Eyebrow>Authorisation</Eyebrow>
+                      <Text
+                        style={{
+                          fontFamily: 'Fraunces_500Medium',
+                          letterSpacing: -0.8,
+                        }}
+                        className="mt-1 text-3xl text-foreground dark:text-dark-foreground"
+                      >
+                        Enter your PIN.
+                      </Text>
+                      <Text className="mt-2 text-sm text-muted-foreground dark:text-dark-muted-foreground">
+                        Authorise the transfer with your 5-digit PIN.
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={handleClose}
+                      className="h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated"
+                    >
+                      <X size={16} color={palette.foreground} />
+                    </Pressable>
+                  </View>
+                </View>
+
+                <View className="mt-8 items-center px-6">
                   <DialpadPin
                     pinLength={pinLength}
-                    pinSize={pinSize}
+                    pinSize={pinDotSize}
                     code={code}
                     dialPadContent={dialPadContent}
                   />
+                </View>
 
+                <View className="mt-8 px-6 pb-2">
                   <DialpadKeypad
-                    onComplete={(code) => {
-                      // console.log('Code:', code);
-
-                      updateConfirmPIN?.({
-                        pin: code.join(''),
+                    onComplete={(c) => {
+                      updateConfirmPIN({
+                        pin: c.join(''),
                         isConfirmed: true,
                         enterPIN: false,
                       });
-
-                      // Trigger form submission directly with the completed code
                       const formData = {
                         recipient: control._formValues.recipient,
                         amount: control._formValues.amount,
                       };
-
-                      // Call onSubmit directly with form data
-                      setTimeout(() => {
-                        onSubmit(formData);
-                      }, 100); // Small delay to ensure state updates
-
-                      // setTimeout(() => handleSubmit(onSubmit), 10);
+                      setTimeout(() => onSubmit(formData), 100);
                     }}
                     dialPadContent={dialPadContent}
                     pinLength={pinLength}
@@ -324,488 +277,249 @@ export const SendMoneyForm: React.FC<CreateListModalProps> = ({
                     code={code}
                     dialPadSize={dialPadSize}
                     dialPadTextSize={dialPadTextSize}
-                    navigation={navigation}
                   />
                 </View>
               </View>
-            </View>
-          ) : (
-            <View className="flex-1 bg-foreground/5 dark:bg-dark-background/80 backdrop-blur-sm justify-end">
+            ) : (
               <View
-                style={{
-                  // backgroundColor: colors.card,
-                  // borderTopLeftRadius: 20,
-                  // borderTopRightRadius: 20,
-                  paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-                  maxHeight: '72%',
-                }}
-                className={
-                  'w-full rounded-t-3xl absolute bottom-0 bg-card dark:bg-dark-card'
-                }
+                className="max-h-[88%] rounded-t-[36px] border-t border-border bg-background dark:border-dark-border dark:bg-dark-background"
+                style={{ paddingBottom: Platform.OS === 'ios' ? 40 : 24 }}
               >
-                <View className="py-6 relative border-b border-border dark:border-dark-border">
-                  <Text className="text-lg font-semibold text-foreground dark:text-dark-foreground px-4 text-center">
-                    Send Money
-                  </Text>
-                  <TouchableOpacity
-                    className="absolute right-4 top-4 p-2"
-                    onPress={onClose}
-                  >
-                    <X size={20} color={colors.textSecondary} />
-                  </TouchableOpacity>
+                <View className="items-center pt-3">
+                  <View className="h-1 w-12 rounded-full bg-hairline dark:bg-dark-hairline" />
                 </View>
 
-                <ScrollView className="p-4">
-                  {/* Transfer Type Selection */}
-                  <Card style={{ marginBottom: 20 }}>
+                <View className="flex-row items-start justify-between px-6 pt-5">
+                  <View className="flex-1">
+                    <Eyebrow>Transfer</Eyebrow>
                     <Text
                       style={{
-                        fontSize: 16,
-                        fontWeight: '600',
-                        color: colors.gray[900],
-                        marginBottom: 16,
+                        fontFamily: 'Fraunces_500Medium',
+                        letterSpacing: -0.8,
                       }}
+                      className="mt-1 text-3xl text-foreground dark:text-dark-foreground"
                     >
-                      Transfer Type
+                      Send money.
                     </Text>
-                    <View style={{ flexDirection: 'row', gap: 12 }}>
-                      <TouchableOpacity
-                        style={{
-                          flex: 1,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          padding: 16,
-                          borderRadius: 8,
-                          borderWidth: 2,
-                          borderColor:
-                            transferType === 'wallet'
-                              ? primary[500]
-                              : colors.gray[200],
-                          backgroundColor:
-                            transferType === 'wallet'
-                              ? primary[50]
-                              : colors.white,
-                        }}
-                        onPress={() => {
-                          setTransferType('wallet');
-                          setLookupResult(null);
-                          setLookupError('');
-                        }}
-                      >
-                        <WalletIcon
-                          size={20}
-                          color={
-                            transferType === 'wallet'
-                              ? primary[500]
-                              : colors.gray[500]
-                          }
-                        />
-                        <Text
-                          style={{
-                            marginLeft: 8,
-                            fontSize: 14,
-                            fontWeight: '500',
-                            color:
-                              transferType === 'wallet'
-                                ? primary[500]
-                                : colors.gray[700],
-                          }}
-                        >
-                          Wallet
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={{
-                          flex: 1,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          padding: 16,
-                          borderRadius: 8,
-                          borderWidth: 2,
-                          borderColor:
-                            transferType === 'mobile'
-                              ? primary[500]
-                              : colors.gray[200],
-                          backgroundColor:
-                            transferType === 'mobile'
-                              ? primary[50]
-                              : colors.white,
-                        }}
-                        onPress={() => {
-                          setTransferType('mobile');
-                          setLookupResult(null);
-                          setLookupError('');
-                        }}
-                      >
-                        <Smartphone
-                          size={20}
-                          color={
-                            transferType === 'mobile'
-                              ? primary[500]
-                              : colors.gray[500]
-                          }
-                        />
-                        <Text
-                          style={{
-                            marginLeft: 8,
-                            fontSize: 14,
-                            fontWeight: '500',
-                            color:
-                              transferType === 'mobile'
-                                ? primary[500]
-                                : colors.gray[700],
-                          }}
-                        >
-                          MoMo
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={{
-                          flex: 1,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          padding: 16,
-                          borderRadius: 8,
-                          borderWidth: 2,
-                          borderColor:
-                            transferType === 'bank'
-                              ? primary[500]
-                              : colors.gray[200],
-                          backgroundColor:
-                            transferType === 'bank'
-                              ? primary[50]
-                              : colors.white,
-                        }}
-                        onPress={() => {
-                          setTransferType('bank');
-                          setLookupResult(null);
-                          setLookupError('');
-                        }}
-                      >
-                        <Building2
-                          size={20}
-                          color={
-                            transferType === 'bank'
-                              ? primary[500]
-                              : colors.gray[500]
-                          }
-                        />
-                        <Text
-                          style={{
-                            marginLeft: 8,
-                            fontSize: 14,
-                            fontWeight: '500',
-                            color:
-                              transferType === 'bank'
-                                ? primary[500]
-                                : colors.gray[700],
-                          }}
-                        >
-                          Bank
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </Card>
+                  </View>
+                  <Pressable
+                    onPress={onClose}
+                    className="h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated"
+                  >
+                    <X size={16} color={palette.foreground} />
+                  </Pressable>
+                </View>
 
-                  {/* Transfer Form */}
-                  <Card>
-                    <Controller
-                      control={control}
-                      name="recipient"
-                      render={({ field: { onChange, onBlur, value } }) => (
-                        <View>
-                          <Input
-                            label={
-                              transferType === 'wallet' ||
-                              transferType === 'mobile'
-                                ? 'Mobile Number'
-                                : 'Account Number'
-                            }
-                            placeholder={
-                              transferType === 'wallet' ||
-                              transferType === 'mobile'
-                                ? '+260 977 123 456'
-                                : 'Enter account number'
-                            }
-                            value={value}
-                            onChangeText={(text) => {
-                              onChange(text);
-                              if (
-                                transferType === 'wallet' ||
-                                transferType === 'mobile'
-                              ) {
-                                // Clear previous timer
-                                if (lookupTimer) {
-                                  clearTimeout(lookupTimer);
-                                }
-                                // Debounce phone lookup
-                                const timer = setTimeout(() => {
-                                  handlePhoneLookup(text);
-                                }, 800);
-                                setLookupTimer(timer as any);
-                              }
-                            }}
-                            onBlur={onBlur}
-                            error={errors.recipient?.message}
-                            keyboardType={
-                              transferType === 'wallet' ||
-                              transferType === 'mobile'
-                                ? 'phone-pad'
-                                : 'default'
-                            }
-                            rightIcon={
-                              (transferType === 'wallet' ||
-                                transferType === 'mobile') &&
-                              isLookingUp ? (
-                                <Spinner size="small" />
-                              ) : null
-                            }
+                <ScrollView
+                  contentContainerStyle={{ padding: 24, paddingTop: 20 }}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  <View className="mb-5 rounded-3xl border border-border bg-surface px-5 py-4 dark:border-dark-border dark:bg-dark-surface">
+                    <Eyebrow>Available balance</Eyebrow>
+                    <Money value={balance} size="md" className="mt-1" />
+                  </View>
+
+                  <Eyebrow className="mb-3">Transfer method</Eyebrow>
+                  <View className="mb-5 flex-row gap-2">
+                    {TRANSFER_TYPES.map(({ id, label, Icon }) => {
+                      const active = transferType === id;
+                      return (
+                        <Pressable
+                          key={id}
+                          onPress={() => {
+                            setTransferType(id);
+                            setLookupResult(null);
+                            setLookupError('');
+                          }}
+                          className={cn(
+                            'flex-1 items-center justify-center rounded-2xl border px-3 py-4',
+                            active
+                              ? 'border-foreground bg-foreground dark:border-dark-foreground dark:bg-dark-foreground'
+                              : 'border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated',
+                          )}
+                        >
+                          <Icon
+                            size={18}
+                            color={active ? palette.background : palette.foreground}
                           />
-
-                          {/* Recipient Verification - Simple Display */}
-                          {(transferType === 'wallet' ||
-                            transferType === 'mobile') &&
-                            lookupResult && (
-                              <View
-                                style={{
-                                  backgroundColor: primary[50],
-                                  borderRadius: 8,
-                                  padding: 16,
-                                  marginTop: 8,
-                                  marginBottom: 16,
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  borderWidth: 1,
-                                  borderColor: primary[200],
-                                }}
-                              >
-                                <UserAvatar
-                                  name={`${lookupResult.first_name} ${lookupResult.last_name}`}
-                                  imageUrl={lookupResult.profile_image}
-                                  size={48}
-                                />
-                                <View style={{ marginLeft: 16, flex: 1 }}>
-                                  <Text
-                                    style={{
-                                      fontSize: 12,
-                                      color: colors.gray[600],
-                                      marginBottom: 2,
-                                      textTransform: 'uppercase',
-                                      letterSpacing: 0.5,
-                                    }}
-                                  >
-                                    SENDING TO
-                                  </Text>
-                                  <Text
-                                    style={{
-                                      fontSize: 18,
-                                      fontWeight: '700',
-                                      color: colors.gray[900],
-                                      marginBottom: 2,
-                                    }}
-                                  >
-                                    {lookupResult.first_name}{' '}
-                                    {lookupResult.last_name}
-                                  </Text>
-                                  <Text
-                                    style={{
-                                      fontSize: 14,
-                                      color: colors.gray[600],
-                                    }}
-                                  >
-                                    {lookupResult.phone}
-                                  </Text>
-                                </View>
-                                <View
-                                  style={{
-                                    backgroundColor: colors.success,
-                                    borderRadius: 20,
-                                    paddingHorizontal: 12,
-                                    paddingVertical: 6,
-                                  }}
-                                >
-                                  <Text
-                                    style={{
-                                      fontSize: 12,
-                                      color: colors.white,
-                                      fontWeight: '600',
-                                    }}
-                                  >
-                                    ✓ VERIFIED
-                                  </Text>
-                                </View>
-                              </View>
+                          <Text
+                            style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+                            className={cn(
+                              'mt-1.5 text-xs',
+                              active
+                                ? 'text-background dark:text-dark-background'
+                                : 'text-foreground/80 dark:text-dark-foreground/80',
                             )}
+                          >
+                            {label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
 
-                          {/* Error State */}
-                          {(transferType === 'wallet' ||
-                            transferType === 'mobile') &&
-                            lookupError &&
-                            !isLookingUp && (
-                              <View
-                                style={{
-                                  backgroundColor: colors.error + '10',
-                                  borderRadius: 8,
-                                  padding: 12,
-                                  marginTop: 8,
-                                  borderWidth: 1,
-                                  borderColor: colors.error + '30',
-                                }}
-                              >
+                  <Controller
+                    control={control}
+                    name="recipient"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <View>
+                        <Input
+                          label={
+                            transferType === 'bank'
+                              ? 'Account number'
+                              : 'Mobile number'
+                          }
+                          placeholder={
+                            transferType === 'bank'
+                              ? 'Enter account number'
+                              : '+260 977 123 456'
+                          }
+                          value={value}
+                          onChangeText={(text) => {
+                            onChange(text);
+                            if (
+                              transferType === 'wallet' ||
+                              transferType === 'mobile'
+                            ) {
+                              if (lookupTimer) clearTimeout(lookupTimer);
+                              const timer = setTimeout(
+                                () => handlePhoneLookup(text),
+                                800,
+                              );
+                              setLookupTimer(timer as any);
+                            }
+                          }}
+                          onBlur={onBlur}
+                          error={errors.recipient?.message}
+                          keyboardType={
+                            transferType === 'bank' ? 'default' : 'phone-pad'
+                          }
+                          rightIcon={
+                            (transferType === 'wallet' ||
+                              transferType === 'mobile') &&
+                            isLookingUp ? (
+                              <Spinner size="small" tone="muted" />
+                            ) : null
+                          }
+                        />
+
+                        {(transferType === 'wallet' ||
+                          transferType === 'mobile') &&
+                          lookupResult && (
+                            <View className="mb-4 flex-row items-center rounded-2xl border border-jade-200 bg-jade-50 p-3 dark:border-jade-800 dark:bg-jade-900/30">
+                              <UserAvatar
+                                name={`${lookupResult.first_name} ${lookupResult.last_name}`}
+                                imageUrl={lookupResult.profile_image}
+                                size={44}
+                              />
+                              <View className="ml-3 flex-1">
+                                <Eyebrow>Sending to</Eyebrow>
                                 <Text
                                   style={{
-                                    fontSize: 14,
-                                    color: colors.error,
-                                    textAlign: 'center',
-                                    fontWeight: '500',
+                                    fontFamily: 'PlusJakartaSans_600SemiBold',
                                   }}
+                                  className="mt-0.5 text-base text-foreground dark:text-dark-foreground"
                                 >
-                                  ⚠️ {lookupError}
+                                  {lookupResult.first_name}{' '}
+                                  {lookupResult.last_name}
+                                </Text>
+                                <Text
+                                  style={{
+                                    fontFamily: 'JetBrainsMono_400Regular',
+                                  }}
+                                  className="text-xs text-muted-foreground dark:text-dark-muted-foreground"
+                                >
+                                  {lookupResult.phone}
                                 </Text>
                               </View>
-                            )}
-                        </View>
-                      )}
-                    />
+                              <View className="flex-row items-center">
+                                <CheckCircle2
+                                  size={16}
+                                  color={palette.success}
+                                />
+                              </View>
+                            </View>
+                          )}
 
-                    <Controller
-                      control={control}
-                      name="amount"
-                      render={({ field: { onChange, onBlur, value } }) => (
-                        <Input
-                          label="Amount (ZMW)"
-                          placeholder="0.00"
-                          value={value}
-                          onChangeText={onChange}
-                          onBlur={onBlur}
-                          error={errors.amount?.message}
-                          keyboardType="numeric"
-                        />
-                      )}
-                    />
+                        {(transferType === 'wallet' ||
+                          transferType === 'mobile') &&
+                          lookupError &&
+                          !isLookingUp && (
+                            <View className="mb-4">
+                              <AlertBox tone="error" text={lookupError} />
+                            </View>
+                          )}
+                      </View>
+                    )}
+                  />
 
-                    {/* <Controller
+                  <Controller
                     control={control}
-                    name="description"
+                    name="amount"
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
-                        label="Narration"
-                        placeholder="What's this for?"
+                        label="Amount (ZMW)"
+                        placeholder="0.00"
                         value={value}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        error={errors.description?.message}
-                        multiline
-                        numberOfLines={3}
-                        // inputStyle={{ height: 80, textAlignVertical: 'top' }}
+                        error={errors.amount?.message}
+                        keyboardType="numeric"
                       />
                     )}
-                  /> */}
+                  />
 
-                    <Button
-                      onPress={handleSubmit(onSubmit)}
-                      isLoading={sendMoneyMutation.isPending}
-                    >
-                      Send Money
-                    </Button>
-                  </Card>
+                  {amount ? (
+                    <View className="mb-5 rounded-2xl border border-border bg-elevated px-5 py-4 dark:border-dark-border dark:bg-dark-elevated">
+                      <Eyebrow>Total</Eyebrow>
+                      <Money value={Number(amount) || 0} size="lg" className="mt-1" />
+                    </View>
+                  ) : null}
 
-                  {/* Recent Recipients */}
-                  <Card style={{ marginTop: 20 }}>
-                    <Text
-                      style={{
-                        fontSize: 16,
-                        fontWeight: '600',
-                        color: colors.gray[900],
-                        marginBottom: 16,
-                      }}
-                    >
-                      Recent Recipients
-                    </Text>
-                    {['John Mwanza', 'Mary Banda', 'Peter Phiri'].map(
-                      (name, index) => (
-                        <TouchableOpacity
-                          key={index}
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            paddingVertical: 12,
-                            borderBottomWidth: index < 2 ? 1 : 0,
-                            borderBottomColor: colors.gray[200],
-                          }}
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    onPress={handleSubmit(onSubmit)}
+                    isLoading={sendMoneyMutation.isPending}
+                    loadingText="Sending"
+                  >
+                    Send money
+                  </Button>
+
+                  <View className="mt-8">
+                    <Eyebrow className="mb-2">Recent recipients</Eyebrow>
+                    <View className="overflow-hidden rounded-3xl border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated">
+                      {RECENT.map((name, index) => (
+                        <Pressable
+                          key={name}
+                          className={cn(
+                            'flex-row items-center px-5 py-4',
+                            index !== RECENT.length - 1
+                              ? 'border-b border-hairline dark:border-dark-hairline'
+                              : '',
+                          )}
                         >
-                          <View
-                            style={{
-                              width: 40,
-                              height: 40,
-                              borderRadius: 20,
-                              backgroundColor: primary[100],
-                              justifyContent: 'center',
-                              alignItems: 'center',
-                              marginRight: 12,
-                            }}
-                          >
-                            <User size={20} color={primary[500]} />
+                          <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-900/30">
+                            <User size={16} color={palette.primary} />
                           </View>
                           <Text
                             style={{
-                              fontSize: 16,
-                              fontWeight: '500',
-                              color: colors.gray[900],
+                              fontFamily: 'PlusJakartaSans_600SemiBold',
                             }}
+                            className="text-sm text-foreground dark:text-dark-foreground"
                           >
                             {name}
                           </Text>
-                        </TouchableOpacity>
-                      ),
-                    )}
-                  </Card>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
                 </ScrollView>
               </View>
-            </View>
-          )}
+            )}
+          </View>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </Modal>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FAF0E6',
-  },
-  textContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 40,
-    position: 'relative',
-  },
-  pinText: {
-    fontSize: 30,
-    fontWeight: 'medium',
-    color: '#5E454B',
-    fontFamily: 'WorkSans_300Light',
-  },
-  pinSubText: {
-    fontSize: 18,
-    fontWeight: 'medium',
-    color: '#5E454B',
-    fontFamily: 'WorkSans_500Medium',
-    marginVertical: 30,
-  },
-  dialPadContainer: {
-    width: dialPadSize,
-    height: dialPadSize,
-    justifyContent: 'center',
-    alignItems: 'center',
-    margin: 10,
-    borderRadius: 50,
-    borderColor: 'transparent',
-  },
-  dialPadText: {
-    color: '#3F1D38',
-    fontSize: dialPadTextSize,
-    fontFamily: 'WorkSans_400Regular',
-  },
-});

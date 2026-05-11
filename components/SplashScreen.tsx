@@ -1,250 +1,207 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
-import { Image } from 'expo-image';
+import { Dimensions, Image, Text, View } from 'react-native';
 import Animated, {
-  useSharedValue,
+  Easing,
+  Extrapolation,
+  interpolate,
   useAnimatedStyle,
-  withTiming,
+  useSharedValue,
   withDelay,
   withRepeat,
-  Easing,
-  interpolate,
-  Extrapolate,
+  withTiming,
 } from 'react-native-reanimated';
-import { primary } from '@/constants/colors';
+
 import images from '@/constants/images';
-import { StatusBar } from 'expo-status-bar';
+import { coral, ink } from '@/constants/colors';
 
 const { width, height } = Dimensions.get('window');
-const AnimatedImage = Animated.createAnimatedComponent(Image);
 
 export default function SplashScreenView({
   onAnimationComplete,
 }: {
   onAnimationComplete: () => void;
 }) {
-  // Animation values
-  const iconOpacity = useSharedValue(0);
-  const iconScale = useSharedValue(0.5);
-  const textOpacity = useSharedValue(0);
-  const textTranslateY = useSharedValue(20);
-  const bgCircle1Scale = useSharedValue(0.8);
-  const bgCircle2Scale = useSharedValue(0.8);
-  const bgCircle3Scale = useSharedValue(0.8);
+  const markOpacity = useSharedValue(0);
+  const markTranslate = useSharedValue(24);
+  const markScale = useSharedValue(0.92);
+  const wordmarkOpacity = useSharedValue(0);
+  const wordmarkTranslate = useSharedValue(16);
+  const haloPulse = useSharedValue(0.92);
 
-  // Background circles animation
-  const animatedCircle1Style = useAnimatedStyle(() => {
-    return {
-      transform: [{ scale: bgCircle1Scale.value }],
-      opacity: interpolate(
-        bgCircle1Scale.value,
-        [0.8, 1],
-        [0.1, 0.2],
-        Extrapolate.CLAMP,
-      ),
-    };
-  });
+  const animatedMark = useAnimatedStyle(() => ({
+    opacity: markOpacity.value,
+    transform: [
+      { translateY: markTranslate.value },
+      { scale: markScale.value },
+    ],
+  }));
 
-  const animatedCircle2Style = useAnimatedStyle(() => {
-    return {
-      transform: [{ scale: bgCircle2Scale.value }],
-      opacity: interpolate(
-        bgCircle2Scale.value,
-        [0.8, 1],
-        [0.1, 0.15],
-        Extrapolate.CLAMP,
-      ),
-    };
-  });
+  const animatedWordmark = useAnimatedStyle(() => ({
+    opacity: wordmarkOpacity.value,
+    transform: [{ translateY: wordmarkTranslate.value }],
+  }));
 
-  const animatedCircle3Style = useAnimatedStyle(() => {
-    return {
-      transform: [{ scale: bgCircle3Scale.value }],
-      opacity: interpolate(
-        bgCircle3Scale.value,
-        [0.8, 1],
-        [0.05, 0.1],
-        Extrapolate.CLAMP,
-      ),
-    };
-  });
-
-  // Icon animation
-  const animatedIconStyle = useAnimatedStyle(() => {
-    return {
-      opacity: iconOpacity.value,
-      transform: [{ scale: iconScale.value }],
-    };
-  });
-
-  // Text animation
-  const animatedTextStyle = useAnimatedStyle(() => {
-    return {
-      opacity: textOpacity.value,
-      transform: [{ translateY: textTranslateY.value }],
-    };
-  });
+  const animatedHalo = useAnimatedStyle(() => ({
+    transform: [{ scale: haloPulse.value }],
+    opacity: interpolate(
+      haloPulse.value,
+      [0.92, 1.06],
+      [0.35, 0.6],
+      Extrapolation.CLAMP,
+    ),
+  }));
 
   useEffect(() => {
-    // Start background animations
-    bgCircle1Scale.value = withRepeat(
-      withTiming(1, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true,
-    );
-
-    bgCircle2Scale.value = withRepeat(
-      withTiming(1, { duration: 3000, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true,
-    );
-
-    bgCircle3Scale.value = withRepeat(
-      withTiming(1, { duration: 4000, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true,
-    );
-
-    // Animate icon first
-    iconOpacity.value = withTiming(1, {
-      duration: 800,
-      easing: Easing.out(Easing.ease),
+    markOpacity.value = withTiming(1, {
+      duration: 600,
+      easing: Easing.out(Easing.cubic),
     });
-    iconScale.value = withTiming(1, {
-      duration: 800,
-      easing: Easing.out(Easing.elastic(1)),
+    markTranslate.value = withTiming(0, {
+      duration: 600,
+      easing: Easing.out(Easing.cubic),
     });
-
-    // Then animate text
-    textOpacity.value = withDelay(600, withTiming(1, { duration: 800 }));
-    textTranslateY.value = withDelay(
-      600,
-      withTiming(0, { duration: 800, easing: Easing.out(Easing.ease) }),
+    markScale.value = withTiming(1, {
+      duration: 600,
+      easing: Easing.out(Easing.cubic),
+    });
+    wordmarkOpacity.value = withDelay(280, withTiming(1, { duration: 600 }));
+    wordmarkTranslate.value = withDelay(
+      280,
+      withTiming(0, { duration: 600, easing: Easing.out(Easing.cubic) }),
+    );
+    haloPulse.value = withDelay(
+      400,
+      withRepeat(
+        withTiming(1.06, {
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+        }),
+        -1,
+        true,
+      ),
     );
 
-    // Complete animation after delay
-    const timeout = setTimeout(() => {
-      onAnimationComplete();
-    }, 3500);
-
+    const timeout = setTimeout(onAnimationComplete, 2200);
     return () => clearTimeout(timeout);
   }, []);
 
   return (
-    <View style={styles.container}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: ink[900],
+        overflow: 'hidden',
+      }}
+    >
       <StatusBar style="light" />
-      {/* Background circles */}
-      <Animated.View
-        style={[styles.bgCircle, styles.bgCircle1, animatedCircle1Style]}
+
+      {/* Layered radial washes evoking the Karibu hero gradient */}
+      <LinearGradient
+        colors={[ink[700], ink[900], ink[950]]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={{ position: 'absolute', inset: 0 }}
       />
       <Animated.View
-        style={[styles.bgCircle, styles.bgCircle2, animatedCircle2Style]}
+        style={[
+          {
+            position: 'absolute',
+            top: -width * 0.3,
+            right: -width * 0.25,
+            width: width,
+            height: width,
+            borderRadius: width,
+            backgroundColor: coral[500],
+          },
+          animatedHalo,
+        ]}
       />
       <Animated.View
-        style={[styles.bgCircle, styles.bgCircle3, animatedCircle3Style]}
+        style={[
+          {
+            position: 'absolute',
+            bottom: -width * 0.35,
+            left: -width * 0.3,
+            width: width * 0.9,
+            height: width * 0.9,
+            borderRadius: width,
+            backgroundColor: coral[700],
+            opacity: 0.4,
+          },
+          animatedHalo,
+        ]}
       />
 
-      {/* Background pattern */}
-      <View style={styles.patternContainer}>
-        {Array.from({ length: 10 }).map((_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.patternLine,
-              { left: `${i * 10}%`, opacity: 0.03 + (i % 3) * 0.01 },
-            ]}
+      <LinearGradient
+        colors={['rgba(10,4,46,0)', 'rgba(10,4,46,0.8)', ink[950]]}
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: height * 0.55,
+        }}
+      />
+
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Animated.View style={animatedMark}>
+          <Image
+            source={images.icon}
+            style={{ width: 120, height: 120 }}
+            resizeMode="contain"
           />
-        ))}
-        {Array.from({ length: 10 }).map((_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.patternLine,
-              {
-                top: `${i * 10}%`,
-                transform: [{ rotate: '90deg' }],
-                opacity: 0.03 + (i % 3) * 0.01,
-              },
-            ]}
+        </Animated.View>
+
+        <Animated.View style={[{ marginTop: 28, alignItems: 'center' }, animatedWordmark]}>
+          <Image
+            source={images.wordmarkWhite}
+            style={{ width: 220, height: 60 }}
+            resizeMode="contain"
           />
-        ))}
+          <Text
+            style={{
+              fontFamily: 'PlusJakartaSans_500Medium',
+              color: 'rgba(244, 236, 236, 0.7)',
+              fontSize: 13,
+              letterSpacing: 2,
+              textTransform: 'uppercase',
+              marginTop: 8,
+            }}
+          >
+            By PayBoss
+          </Text>
+        </Animated.View>
       </View>
 
-      <View style={styles.logoContainer}>
-        {/* Icon */}
-        <AnimatedImage
-          source={images.logoIcon}
-          style={[styles.iconImage, animatedIconStyle]}
-          contentFit="contain"
-        />
-
-        {/* Text logo */}
-        <AnimatedImage
-          source={images.fullWordmark}
-          style={[styles.textImage, animatedTextStyle]}
-          contentFit="contain"
-        />
+      <View
+        style={{
+          position: 'absolute',
+          bottom: 40,
+          left: 0,
+          right: 0,
+          alignItems: 'center',
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: 'PlusJakartaSans_400Regular',
+            color: 'rgba(244, 236, 236, 0.55)',
+            fontSize: 11,
+            letterSpacing: 1.5,
+            textTransform: 'uppercase',
+          }}
+        >
+          Made with love · v1.0
+        </Text>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FAFFFE',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  logoContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: 200,
-  },
-  iconImage: {
-    width: 120,
-    height: 120,
-    marginBottom: 20,
-  },
-  textImage: {
-    width: 200,
-    height: 50,
-  },
-  bgCircle: {
-    position: 'absolute',
-    borderRadius: 1000,
-    backgroundColor: primary[200],
-  },
-  bgCircle1: {
-    width: width * 1.5,
-    height: width * 1.5,
-    top: -width * 0.5,
-    left: -width * 0.25,
-  },
-  bgCircle2: {
-    width: width * 1.2,
-    height: width * 1.2,
-    bottom: -width * 0.3,
-    right: -width * 0.3,
-  },
-  bgCircle3: {
-    width: width * 0.8,
-    height: width * 0.8,
-    top: height * 0.6,
-    left: -width * 0.4,
-  },
-  patternContainer: {
-    position: 'absolute',
-    width: '100%',
-    height: '100%',
-    overflow: 'hidden',
-  },
-  patternLine: {
-    position: 'absolute',
-    width: '200%',
-    height: 1,
-    backgroundColor: primary[900],
-  },
-});

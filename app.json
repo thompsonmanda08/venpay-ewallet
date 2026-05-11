@@ -1,13 +1,12 @@
 {
   "expo": {
-    "name": "ZeWallet",
+    "name": "VenPay",
     "slug": "ze-wallet",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "zampost-wallet",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.interwebb.dev.zampost-wallet",
@@ -17,11 +16,6 @@
     },
     "android": {
       "permissions": ["INTERNET"],
-      "usesCleartextTraffic": true,
-      "networkSecurityConfig": "network_security_config",
-      "config": {
-        "largeHeap": true
-      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#ffffff"
@@ -45,7 +39,17 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "networkSecurityConfig": "./network_security_config.xml",
+            "largeHeap": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

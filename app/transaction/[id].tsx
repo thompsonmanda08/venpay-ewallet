@@ -1,382 +1,172 @@
+import { Redirect, router } from 'expo-router';
+import { Share2 } from 'lucide-react-native';
 import React, { useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Share } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, Redirect } from 'expo-router';
-import { ArrowLeft, Share2 } from 'lucide-react-native';
 
-import { colors } from '@/constants/colors';
-import { Card } from '@/components/ui/card';
-import { cn, formatCurrency } from '@/lib/utils';
-import { useWalletStore } from '@/stores/walletStore';
+import AppBar from '@/components/ui/appbar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Eyebrow, Money } from '@/components/ui/typography';
+import { useTheme } from '@/components/providers/theme-provider';
+import { useWalletStore } from '@/stores/walletStore';
+
+const INFLOW = new Set(['deposit', 'transfer_in', 'top_up', 'refund']);
+
+const TYPE_LABEL: Record<string, string> = {
+  deposit: 'Amount deposited',
+  withdrawal: 'Amount withdrawn',
+  transfer_in: 'Amount received',
+  transfer_out: 'Amount sent',
+  payment: 'Amount paid',
+  refund: 'Amount refunded',
+  top_up: 'Top up',
+  fees: 'Fees charged',
+};
 
 export default function TransactionDetailScreen() {
   const { selectedTransaction, setSelectedTransaction } = useWalletStore();
+  const { palette } = useTheme();
+
+  useEffect(() => {
+    return () => setSelectedTransaction(null);
+  }, []);
 
   if (!selectedTransaction) {
     return <Redirect href="/(tabs)/history" />;
   }
 
-  const getStatusColor = () => {
-    switch (selectedTransaction?.status) {
-      case 'completed':
-        return 'text-green-600 bg-green-50 rounded-md';
-      case 'pending':
-        return 'text-yellow-600 bg-yellow-50 rounded-md';
-      case 'failed':
-        return 'text-red-600 bg-red-50 rounded-md';
-      default:
-        return 'text-primary bg-slate-50 rounded-md';
+  const isInflow = INFLOW.has(selectedTransaction.transaction_type);
+  const signedAmount = isInflow
+    ? Math.abs(parseFloat(selectedTransaction.amount))
+    : -Math.abs(parseFloat(selectedTransaction.amount));
+
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message: `VenPay Receipt\n\nAmount: ZMW ${Math.abs(parseFloat(selectedTransaction.amount)).toFixed(2)}\n${selectedTransaction.description}\nRef: ${selectedTransaction.reference_id}\nDate: ${new Date(selectedTransaction.processed_at).toLocaleString()}`,
+      });
+    } catch (error) {
+      console.error('Share error', error);
     }
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-GB', {
+  const formatLongDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-GB', {
       weekday: 'long',
-      year: 'numeric',
-      month: 'long',
       day: 'numeric',
+      month: 'long',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
-  };
-  const handleShare = async () => {
-    if (!selectedTransaction) return;
-
-    try {
-      await Share.share({
-        message: `Transaction Receipt\n\nAmount: ${Math.abs(parseFloat(selectedTransaction?.amount)).toFixed(2)}\nDescription: ${selectedTransaction?.description}\nReference: ${selectedTransaction?.reference_id}\nDate: ${new Date(selectedTransaction?.processed_at).toLocaleDateString()}`,
-      });
-    } catch (error) {
-      console.error('Error sharing:', error);
-    }
-  };
-
-  const getTransactionLabel = (type: string) => {
-    switch (type) {
-      case 'deposit':
-        return 'Amount Deposited';
-      case 'withdrawal':
-        return 'Amount Withdrawn';
-      case 'transfer_in':
-        return 'Amount Received';
-      case 'transfer_out':
-        return 'Amount Sent';
-      case 'payment':
-        return 'Amount Paid';
-      case 'refund':
-        return 'Amount Refunded';
-      case 'top_up':
-        return 'Top Up Amount';
-      case 'fees':
-        return 'Fees Charged';
-      default:
-        return 'Amount';
-    }
-  };
-
-  // const getTransactionIcon = () => {
-  //   const iconProps = { size: 20, color: colors.white };
-
-  //   switch (selectedTransaction?.type) {
-  //     case 'deposit':
-  //       return <ArrowDown {...iconProps} />;
-  //     case 'withdrawal':
-  //       return <ArrowUp {...iconProps} />;
-  //     case 'transfer_in':
-  //       return <ArrowDownLeft {...iconProps} />;
-  //     case 'transfer_out':
-  //       return <ArrowUpRight {...iconProps} />;
-  //     case 'payment':
-  //       return <CreditCard {...iconProps} />;
-  //     case 'refund':
-  //       return <RotateCcw {...iconProps} />;
-  //     case 'top_up':
-  //       return <Plus {...iconProps} />;
-  //     case 'fees':
-  //       return <Receipt {...iconProps} />;
-  //     default:
-  //       return <Wallet {...iconProps} />;
-  //   }
-  // };
-
-  const formatAmount = (amount: number, type: string) => {
-    let isPositive = false;
-    if (
-      type === 'deposit' ||
-      type === 'transfer_in' ||
-      type === 'top_up' ||
-      type === 'refund'
-    ) {
-      isPositive = true;
-    }
-    const sign = isPositive ? '+' : '-';
-
-    return formatCurrency(parseFloat(`${sign}${Math.abs(amount).toFixed(2)}`));
-  };
-
-  // CLEAR SELECTED TRANSACTION
-  useEffect(() => {
-    return () => {
-      setSelectedTransaction(null);
-    };
-  }, []);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
-      {/* Header */}
-      <View
-        style={{
-          backgroundColor: colors.white,
-          paddingHorizontal: 20,
-          paddingVertical: 16,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.gray[200],
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
+    <SafeAreaView className="flex-1 bg-background dark:bg-dark-background" edges={['top']}>
+      <AppBar
+        showBack
+        title="Receipt"
+        eyebrow="Transaction · Detail"
+        rightIcon={Share2}
+        onRightIconPress={handleShare}
+      />
+
+      <ScrollView
+        contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
+        showsVerticalScrollIndicator={false}
       >
-        <TouchableOpacity onPress={() => router.back()}>
-          <ArrowLeft size={24} color={colors.gray[600]} />
-        </TouchableOpacity>
-        <Text
-          style={{
-            fontSize: 18,
-            fontWeight: '600',
-            color: colors.gray[900],
-          }}
+        <Animated.View entering={FadeInUp.duration(450)}>
+          <Card
+            variant="elevated"
+            className="items-center border border-border py-8 dark:border-dark-border"
+          >
+            <Eyebrow>
+              {TYPE_LABEL[selectedTransaction.transaction_type] ?? 'Amount'}
+            </Eyebrow>
+            <View className="mt-4">
+              <Money value={signedAmount} size="hero" showSign />
+            </View>
+            <View className="mt-4">
+              <Badge text={selectedTransaction.status} />
+            </View>
+          </Card>
+        </Animated.View>
+
+        <Animated.View
+          entering={FadeInUp.delay(120).duration(450)}
+          className="mt-4"
         >
-          Transaction Details
-        </Text>
-        <TouchableOpacity onPress={handleShare}>
-          <Share2 size={24} color={colors.gray[600]} />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
-        {/* Amount Card */}
-        <Card style={{ alignItems: 'center', marginBottom: 20 }}>
-          <Text className="font-bold mb-3 text-sm text-foreground/80">
-            {getTransactionLabel(selectedTransaction?.transaction_type)}
-          </Text>
-
-          <Text
-            style={{
-              fontSize: 36,
-              fontWeight: 'bold',
-              color: colors.primary,
-              marginBottom: 8,
-            }}
-          >
-            {formatAmount(
-              parseFloat(selectedTransaction.amount),
-              selectedTransaction?.transaction_type,
-            )}
-          </Text>
-          <View
-            style={{
-              paddingHorizontal: 12,
-              paddingVertical: 4,
-              borderRadius: 12,
-              backgroundColor: getStatusColor() + '20',
-            }}
-          >
-            <Text
-              className={cn(
-                'text-sm px-2 py-0.5 capitalize font-medium',
-                getStatusColor(),
-              )}
-            >
-              {selectedTransaction?.status}
-            </Text>
-          </View>
-        </Card>
-
-        {/* Transaction Details */}
-        <Card>
-          <Text
-            style={{
-              fontSize: 18,
-              fontWeight: '600',
-              color: colors.gray[900],
-              marginBottom: 16,
-            }}
-          >
-            Transaction Details
-          </Text>
-
-          <View style={{ gap: 16 }}>
-            <View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.gray[600],
-                  marginBottom: 4,
-                }}
-              >
-                Description
-              </Text>
-              <Text
-                style={{
-                  fontSize: 16,
-                  color: colors.gray[900],
-                }}
-              >
-                {selectedTransaction?.description}
-              </Text>
+          <Card variant="elevated" className="border border-border dark:border-dark-border">
+            <Eyebrow>Details</Eyebrow>
+            <View className="mt-4 gap-4">
+              <Field label="Description" value={selectedTransaction.description} />
+              <Field
+                label="Reference"
+                value={selectedTransaction.reference_id}
+                mono
+              />
+              <Field
+                label="Wallet"
+                value={selectedTransaction.wallet_id}
+                mono
+              />
+              <Field
+                label="Balance after"
+                value={`ZMW ${parseFloat(selectedTransaction.balance_after).toFixed(2)}`}
+              />
+              <Field
+                label="Processed"
+                value={formatLongDate(
+                  selectedTransaction.processed_at || selectedTransaction.created_at,
+                )}
+              />
             </View>
+          </Card>
+        </Animated.View>
 
-            <View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.gray[600],
-                  marginBottom: 4,
-                }}
-              >
-                Reference Number
-              </Text>
-              <Text
-                style={{
-                  fontSize: 16,
-                  color: colors.gray[900],
-                  fontFamily: 'monospace',
-                }}
-              >
-                {selectedTransaction?.reference_id}
-              </Text>
-            </View>
-
-            <View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.gray[600],
-                  marginBottom: 4,
-                }}
-              >
-                Date & Time
-              </Text>
-              <Text
-                style={{
-                  fontSize: 16,
-                  color: colors.gray[900],
-                }}
-              >
-                {formatDate(selectedTransaction?.processed_at)}
-              </Text>
-            </View>
-
-            {/* {selectedTransaction?.recipient && (
-              <View>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: colors.gray[600],
-                    marginBottom: 4,
-                  }}
-                >
-                  Recipient
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 16,
-                    color: colors.gray[900],
-                  }}
-                >
-                  {selectedTransaction?.recipient}
-                </Text>
-              </View>
-            )}
-
-            {selectedTransaction?.sender && (
-              <View>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: colors.gray[600],
-                    marginBottom: 4,
-                  }}
-                >
-                  Sender
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 16,
-                    color: colors.gray[900],
-                  }}
-                >
-                  {selectedTransaction?.sender}
-                </Text>
-              </View>
-            )} */}
-
-            {/* {selectedTransaction?.category && (
-              <View>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: colors.gray[600],
-                    marginBottom: 4,
-                  }}
-                >
-                  Category
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 16,
-                    color: colors.gray[900],
-                  }}
-                >
-                  {selectedTransaction?.category}
-                </Text>
-              </View>
-            )} */}
-          </View>
-        </Card>
-
-        {/* Actions */}
-        <View
-          style={{
-            flexDirection: 'row',
-            gap: 12,
-            marginTop: 20,
-          }}
-        >
+        <View className="mt-6 gap-3">
           <Button
-            className="flex-1"
-            leftIcon={<Share2 size={20} color={colors.white} />}
+            variant="primary"
+            size="lg"
+            leftIcon={<Share2 size={16} color={palette.background} />}
             onPress={handleShare}
           >
-            Share
+            Share receipt
           </Button>
-          {/* <TouchableOpacity
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingVertical: 12,
-              borderRadius: 8,
-              backgroundColor: colors.gray[200],
-            }}
-          >
-            <Download size={20} color={colors.gray[700]} />
-            <Text
-              style={{
-                marginLeft: 8,
-                fontSize: 16,
-                fontWeight: '600',
-                color: colors.gray[700],
-              }}
-            >
-              Download
-            </Text>
-          </TouchableOpacity> */}
+          <Button variant="outline" onPress={() => router.back()}>
+            Done
+          </Button>
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const Field = ({
+  label,
+  value,
+  mono,
+}: {
+  label: string;
+  value?: string;
+  mono?: boolean;
+}) => (
+  <View>
+    <Text
+      style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
+      className="text-[11px] uppercase tracking-widest text-muted-foreground dark:text-dark-muted-foreground"
+    >
+      {label}
+    </Text>
+    <Text
+      style={{
+        fontFamily: mono ? 'JetBrainsMono_500Medium' : 'PlusJakartaSans_500Medium',
+      }}
+      className="mt-1 text-sm text-foreground dark:text-dark-foreground"
+    >
+      {value || '—'}
+    </Text>
+  </View>
+);

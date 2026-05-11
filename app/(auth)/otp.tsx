@@ -1,163 +1,177 @@
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowLeft } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 
-import { useAuthStore } from '@/stores/authStore';
-import { colors, primary } from '@/constants/colors';
+import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
+import { Eyebrow } from '@/components/ui/typography';
+import { cn } from '@/lib/utils';
 
-const loginSchema = z.object({
-  phone: z
-    .string()
-    .min(1, 'Mobile number is required')
-    .regex(/^\+?[0-9]{10,15}$/, 'Please enter a valid mobile number'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-});
+const OTP_LENGTH = 6;
+const RESEND_AFTER_SECONDS = 30;
 
-type LoginFormData = z.infer<typeof loginSchema>;
+export default function OtpScreen() {
+  const { palette } = useTheme();
+  const { destination } = useLocalSearchParams<{ destination?: string }>();
+  const masked = destination ?? '+260 ••• ••• 456';
 
-export default function LoginScreen() {
-  const { login, isLoading } = useAuthStore();
+  const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
+  const [secondsLeft, setSecondsLeft] = useState(RESEND_AFTER_SECONDS);
+  const [submitting, setSubmitting] = useState(false);
+  const inputs = useRef<(TextInput | null)[]>([]);
 
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      phone: '',
-      password: '',
-    },
-  });
+  useEffect(() => {
+    if (secondsLeft === 0) return;
+    const t = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [secondsLeft]);
 
-  const onSubmit = async (data: LoginFormData) => {
-    try {
-      await login(data);
-      // router.replace('/transfer');
-    } catch {
-      Alert.alert('Login Failed', 'Invalid credentials. Please try again.');
+  const setDigit = (idx: number, value: string) => {
+    const next = [...digits];
+    next[idx] = value.replace(/\D/g, '').slice(-1);
+    setDigits(next);
+    if (value && idx < OTP_LENGTH - 1) inputs.current[idx + 1]?.focus();
+  };
+
+  const onKeyPress = (idx: number, key: string) => {
+    if (key === 'Backspace' && !digits[idx] && idx > 0) {
+      inputs.current[idx - 1]?.focus();
     }
   };
 
+  const code = digits.join('');
+  const canSubmit = code.length === OTP_LENGTH;
+
+  const onSubmit = async () => {
+    setSubmitting(true);
+    setTimeout(() => {
+      setSubmitting(false);
+      router.replace('/(tabs)');
+    }, 600);
+  };
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
-      <ScrollView
+    <SafeAreaView className="flex-1 bg-background dark:bg-dark-background">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, padding: 20 }}
-        keyboardShouldPersistTaps="handled"
       >
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          {/* Header */}
-          <View style={{ alignItems: 'center', marginBottom: 40 }}>
-            <Text
-              style={{
-                fontSize: 32,
-                fontWeight: 'bold',
-                color: primary[500],
-                marginBottom: 8,
-              }}
-            >
-              ZeWallet
-            </Text>
-            <Text
-              style={{
-                fontSize: 16,
-                color: colors.gray[600],
-                textAlign: 'center',
-              }}
-            >
-              Welcome back! Sign in to your account
-            </Text>
-          </View>
-
-          {/* Login Form */}
-          <Card>
-            <Controller
-              control={control}
-              name="phone"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label="Mobile Number"
-                  placeholder="+260 977 123 456"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={errors.phone?.message}
-                  keyboardType="phone-pad"
-                  autoCapitalize="none"
-                />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label="Password"
-                  placeholder="Enter your password"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={errors.password?.message}
-                  secureTextEntry
-                />
-              )}
-            />
-
-            <TouchableOpacity
-              style={{ alignSelf: 'flex-end', marginBottom: 24 }}
-            >
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: primary[500],
-                  fontWeight: '500',
-                }}
-              >
-                Forgot Password?
-              </Text>
-            </TouchableOpacity>
-
-            <Button onPress={handleSubmit(onSubmit)} isLoading={isLoading}>
-              Sign In
-            </Button>
-          </Card>
-
-          {/* Register Link */}
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginTop: 24,
-            }}
+        <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 12 }}>
+          <Pressable
+            onPress={() => router.back()}
+            className="mb-8 h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated"
           >
+            <ArrowLeft size={18} color={palette.foreground} />
+          </Pressable>
+
+          <Animated.View entering={FadeInDown.duration(450)}>
+            <Eyebrow>Two-factor verification</Eyebrow>
             <Text
-              style={{
-                fontSize: 14,
-                color: colors.gray[600],
-                marginRight: 4,
-              }}
+              style={{ fontFamily: 'Fraunces_500Medium', letterSpacing: -1 }}
+              className="mt-2 text-[40px] leading-[56px] text-foreground dark:text-dark-foreground"
             >
-              Don&apos;t have an account?
+              Enter your{'\n'}6-digit code.
             </Text>
-            <Button
-              variant="link"
-              onPress={() => router.push('/(auth)/register')}
-            >
-              Sign Up
-            </Button>
+            <Text className="mt-3 mb-8 text-sm leading-6 text-muted-foreground dark:text-dark-muted-foreground">
+              We sent a code to{' '}
+              <Text
+                style={{ fontFamily: 'JetBrainsMono_500Medium' }}
+                className="text-foreground dark:text-dark-foreground"
+              >
+                {masked}
+              </Text>
+              . It expires in 5 minutes.
+            </Text>
+          </Animated.View>
+
+          <Animated.View
+            entering={FadeInUp.delay(120).duration(550)}
+            className="flex-row justify-between"
+          >
+            {digits.map((digit, idx) => (
+              <View
+                key={idx}
+                className={cn(
+                  'h-16 w-12 items-center justify-center rounded-2xl border bg-elevated dark:bg-dark-elevated',
+                  digit
+                    ? 'border-foreground dark:border-dark-foreground'
+                    : 'border-border dark:border-dark-border',
+                )}
+              >
+                <TextInput
+                  ref={(r) => {
+                    inputs.current[idx] = r;
+                  }}
+                  value={digit}
+                  onChangeText={(v) => setDigit(idx, v)}
+                  onKeyPress={({ nativeEvent }) =>
+                    onKeyPress(idx, nativeEvent.key)
+                  }
+                  keyboardType="number-pad"
+                  maxLength={1}
+                  style={{
+                    fontFamily: 'Fraunces_500Medium',
+                    fontSize: 28,
+                    color: palette.foreground,
+                    textAlign: 'center',
+                    width: '100%',
+                    height: '100%',
+                  }}
+                />
+              </View>
+            ))}
+          </Animated.View>
+
+          <Button
+            variant="primary"
+            size="lg"
+            className="mt-8"
+            disabled={!canSubmit}
+            isLoading={submitting}
+            loadingText="Verifying"
+            onPress={onSubmit}
+          >
+            Verify
+          </Button>
+
+          <View className="mt-6 items-center">
+            {secondsLeft > 0 ? (
+              <Text
+                style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
+                className="text-sm text-muted-foreground dark:text-dark-muted-foreground"
+              >
+                Resend code in{' '}
+                <Text
+                  style={{ fontFamily: 'JetBrainsMono_500Medium' }}
+                  className="text-foreground dark:text-dark-foreground"
+                >
+                  {secondsLeft.toString().padStart(2, '0')}s
+                </Text>
+              </Text>
+            ) : (
+              <Pressable onPress={() => setSecondsLeft(RESEND_AFTER_SECONDS)}>
+                <Text
+                  style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+                  className="text-sm text-primary underline"
+                >
+                  Resend code
+                </Text>
+              </Pressable>
+            )}
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

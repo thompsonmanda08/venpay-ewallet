@@ -1,6 +1,6 @@
 import { OptionItem } from '@/types';
 
-export const BASE_URL = 'http://45.215.246.7:4000/api/v1';
+export const BASE_URL = 'https://wallet.bgspayboss.com/api/v1';
 
 export const EXISTING_USER = 'user-exists';
 export const AUTH_SECRET = 'rwbj423oyw5%$vwdvbioybw45orr54wqhqr5HRQTHq=';

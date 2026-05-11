@@ -1,54 +1,73 @@
-import React from 'react';
-import { TouchableOpacity, Text, View } from 'react-native';
 import { LucideIcon } from 'lucide-react-native';
-import { colors } from '@/constants/colors';
+import React from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { useTheme } from '@/components/providers/theme-provider';
+import { cn } from '@/lib/utils';
 
 interface QuickActionButtonProps {
-  title: string;
-  icon: LucideIcon;
+  // Preferred API
+  label?: string;
+  Icon?: LucideIcon;
+  // Legacy alias (kept for non-migrated callers)
+  title?: string;
+  icon?: LucideIcon;
   onPress: () => void;
-  color?: string;
+  emphasis?: 'primary' | 'neutral';
+  className?: string;
 }
 
 export const QuickActionButton: React.FC<QuickActionButtonProps> = ({
+  label,
+  Icon,
   title,
-  icon: Icon,
+  icon,
   onPress,
-  color = colors.primary,
+  emphasis = 'neutral',
+  className,
 }) => {
+  const { palette } = useTheme();
+  const isPrimary = emphasis === 'primary';
+  const IconComponent = (Icon || icon)!;
+  const text = label ?? title ?? '';
+
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
-      style={{
-        alignItems: 'center',
-        flex: 1,
-        paddingVertical: 16,
-      }}
-      activeOpacity={0.8}
+      className={cn(
+        'flex-1 items-center justify-center rounded-3xl py-5',
+        isPrimary
+          ? 'bg-foreground dark:bg-dark-foreground'
+          : 'border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated',
+        className,
+      )}
+      style={({ pressed }) => ({
+        opacity: pressed ? 0.85 : 1,
+      })}
     >
       <View
-        style={{
-          width: 64,
-          height: 64,
-          borderRadius: 32,
-          backgroundColor: color,
-          justifyContent: 'center',
-          alignItems: 'center',
-          marginBottom: 12,
-        }}
+        className={cn(
+          'mb-2 h-9 w-9 items-center justify-center rounded-2xl',
+          isPrimary
+            ? 'bg-background/15 dark:bg-dark-background/20'
+            : 'bg-primary-50 dark:bg-primary-900/30',
+        )}
       >
-        <Icon size={26} color={colors.white} />
+        <IconComponent
+          size={18}
+          color={isPrimary ? palette.background : palette.primary}
+        />
       </View>
       <Text
         style={{
-          fontSize: 13,
-          fontWeight: '500',
-          color: colors.gray[800],
-          textAlign: 'center',
+          fontFamily: 'PlusJakartaSans_600SemiBold',
+          letterSpacing: 0.2,
+          color: isPrimary ? palette.background : palette.foreground,
         }}
+        className="text-xs"
       >
-        {title}
+        {text}
       </Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 };

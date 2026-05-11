@@ -1,90 +1,111 @@
-import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { Bell, ArrowLeft } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useRouter } from 'expo-router';
+import { ArrowLeft, Bell } from 'lucide-react-native';
+import React from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { cn } from '@/lib/utils';
-import { colors } from '@/constants/colors';
+import { useTheme } from '../providers/theme-provider';
 
 interface AppBarProps {
-  title: string;
+  title?: string;
+  eyebrow?: string;
   showBack?: boolean;
   showNotification?: boolean;
-  rightIcon?: React.ComponentType<any>;
+  rightIcon?: React.ComponentType<{ size: number; color: string }>;
   onRightIconPress?: () => void;
+  variant?: 'plain' | 'serif';
   classNames?: {
+    container?: string;
+    title?: string;
     backButton?: string;
   };
 }
 
 export default function AppBar({
   title,
+  eyebrow,
   showBack = false,
   showNotification = false,
   rightIcon: RightIcon,
   onRightIconPress,
+  variant = 'serif',
   classNames,
 }: AppBarProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const navigation = useNavigation();
+  const { palette } = useTheme();
 
   return (
     <View
-      style={[
-        {
-          paddingTop: insets.top || 16,
-          height: (insets.top || 16) + 60,
-        },
-      ]}
-      className="bg-background dark:bg-dark-background z-10 border-b border-gray-200"
+      style={{ paddingTop: (insets.top || 16) + 8 }}
+      className={cn(
+        'bg-background dark:bg-dark-background pb-3',
+        classNames?.container,
+      )}
     >
-      <View
-        // style={styles.contentContainer}
-        className="flex-1 flex-row items-center justify-between px-4"
-      >
-        {showBack && (
-          <TouchableOpacity
-            // style={styles.backButton}
-            className={cn('mr-4 p-3', classNames?.backButton)}
-            onPress={() => {
-              if (navigation.canGoBack()) {
-                router.back();
-              }
-            }}
-          >
-            <ArrowLeft size={24} color={colors.gray[700]} />
-          </TouchableOpacity>
-        )}
-
-        <Text className="text-lg font-bold text-left flex-1">{title}</Text>
-
-        <View
-          // style={styles.rightContainer}
-          className="flex-row items-center"
-        >
-          {showNotification && (
-            <TouchableOpacity
-              // style={styles.iconButton}
-              className="w-12 h-12 items-center justify-center"
+      <View className="flex-row items-center justify-between px-5">
+        <View className="flex-row items-center flex-1">
+          {showBack ? (
+            <Pressable
+              className={cn(
+                'mr-3 h-11 w-11 items-center justify-center rounded-full border border-border dark:border-dark-border bg-elevated dark:bg-dark-elevated',
+                classNames?.backButton,
+              )}
+              onPress={() => {
+                if (navigation.canGoBack()) router.back();
+              }}
             >
-              <Bell size={24} color="#212121" />
-              <View
-                // style={styles.notificationBadge}
-                className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-500"
-              />
-            </TouchableOpacity>
-          )}
+              <ArrowLeft size={18} color={palette.foreground} />
+            </Pressable>
+          ) : null}
 
-          {RightIcon && (
-            <TouchableOpacity
-              // style={styles.iconButton}
+          <View className="flex-1">
+            {eyebrow ? (
+              <Text
+                className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground dark:text-dark-muted-foreground"
+              >
+                {eyebrow}
+              </Text>
+            ) : null}
+            {title ? (
+              <Text
+                style={{
+                  fontFamily:
+                    variant === 'serif'
+                      ? 'Fraunces_500Medium'
+                      : 'PlusJakartaSans_600SemiBold',
+                  letterSpacing: variant === 'serif' ? -0.5 : 0,
+                }}
+                className={cn(
+                  'text-foreground dark:text-dark-foreground',
+                  variant === 'serif' ? 'text-3xl' : 'text-xl',
+                  classNames?.title,
+                )}
+              >
+                {title}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        <View className="flex-row items-center">
+          {showNotification ? (
+            <Pressable className="ml-2 h-11 w-11 items-center justify-center rounded-full border border-border dark:border-dark-border bg-elevated dark:bg-dark-elevated">
+              <Bell size={18} color={palette.foreground} />
+              <View className="absolute top-2.5 right-3 h-1.5 w-1.5 rounded-full bg-primary" />
+            </Pressable>
+          ) : null}
+          {RightIcon ? (
+            <Pressable
+              className="ml-2 h-11 w-11 items-center justify-center rounded-full border border-border dark:border-dark-border bg-elevated dark:bg-dark-elevated"
               onPress={onRightIconPress}
             >
-              <RightIcon size={24} color="#212121" />
-            </TouchableOpacity>
-          )}
+              <RightIcon size={18} color={palette.foreground} />
+            </Pressable>
+          ) : null}
         </View>
       </View>
     </View>

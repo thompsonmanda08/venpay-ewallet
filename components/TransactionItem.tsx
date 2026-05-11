@@ -1,166 +1,132 @@
-import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
 import {
-  ArrowUpRight,
   ArrowDownLeft,
-  ArrowUp,
-  ArrowDown,
+  ArrowUpRight,
   CreditCard,
   Plus,
-  RotateCcw,
   Receipt,
+  RotateCcw,
   Wallet,
 } from 'lucide-react-native';
+import React from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { Badge } from '@/components/ui/badge';
+import { Money } from '@/components/ui/typography';
 import { Transaction } from '@/types';
-import { colors, getStatusColor } from '@/constants/colors';
-import { capitalize, cn, formatCurrency } from '@/lib/utils';
+import { capitalize, cn } from '@/lib/utils';
+import { useTheme } from '@/components/providers/theme-provider';
 
 interface TransactionItemProps {
   transaction: Transaction;
   onPress?: () => void;
+  showSeparator?: boolean;
 }
+
+const INFLOW_TYPES = new Set([
+  'deposit',
+  'transfer_in',
+  'refund',
+  'top_up',
+]);
+
+const titleFromDescription = (description: string) => {
+  const first = description?.split(' ')[0]?.toLowerCase() ?? '';
+  if (first === 'top') return 'Top up';
+  if (first === 'bill') return 'Bill payment';
+  return capitalize(first);
+};
+
+const formatRelative = (iso: string) => {
+  if (!iso) return '';
+  const date = new Date(iso);
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
 
 export const TransactionItem: React.FC<TransactionItemProps> = ({
   transaction,
   onPress,
+  showSeparator = true,
 }) => {
-  const getTransactionIcon = (type: string) => {
-    const iconProps = { size: 20, color: colors.white };
+  const { palette } = useTheme();
+  const isInflow = INFLOW_TYPES.has(transaction.transaction_type);
 
-    switch (type) {
+  const Icon = (() => {
+    switch (transaction.transaction_type) {
       case 'deposit':
-        return <ArrowDown {...iconProps} />;
-      case 'withdrawal':
-        return <ArrowUp {...iconProps} />;
-      case 'transfer_in':
-        return <ArrowDownLeft {...iconProps} />;
-      case 'transfer_out':
-        return <ArrowUpRight {...iconProps} />;
-      case 'payment':
-        return <CreditCard {...iconProps} />;
-      case 'refund':
-        return <RotateCcw {...iconProps} />;
       case 'top_up':
-        return <Plus {...iconProps} />;
-      case 'fees':
-        return <Receipt {...iconProps} />;
-      default:
-        return <Wallet {...iconProps} />;
-    }
-  };
-
-  const getTransactionColor = (type: string) => {
-    switch (type) {
-      case 'deposit':
+        return Plus;
+      case 'withdrawal':
+        return ArrowUpRight;
       case 'transfer_in':
+        return ArrowDownLeft;
+      case 'transfer_out':
+        return ArrowUpRight;
+      case 'payment':
+        return CreditCard;
       case 'refund':
-      case 'top_up':
-        return 'bg-green-500'; // Money coming in
-      case 'withdrawal':
-      case 'transfer_out':
-      case 'payment':
+        return RotateCcw;
       case 'fees':
-        return 'bg-red-500'; // Money going out
+        return Receipt;
       default:
-        return 'bg-primary';
+        return Wallet;
     }
-  };
+  })();
 
-  const formatAmount = (amount: number, type: string) => {
-    let isPositive = false;
-    if (
-      type == 'deposit' ||
-      type == 'transfer_in' ||
-      type == 'top_up' ||
-      type == 'refund'
-    ) {
-      isPositive = true;
-    }
-    const sign = isPositive ? '+' : '-';
-
-    return formatCurrency(parseFloat(`${sign}${Math.abs(amount).toFixed(2)}`));
-  };
-
-  // ISO 8601 date string to day, month, year HH:MM
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-GB', {
-      weekday: 'short',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const isRed = (type: string) => {
-    switch (type) {
-      case 'withdrawal':
-      case 'withdraw':
-      case 'transfer_out':
-      case 'payment':
-      case 'fees':
-        return true; // Money going out
-      default:
-        return false;
-    }
-  };
-
-  const title = capitalize(transaction.description.split(' ')[0]);
+  const iconBg = isInflow ? 'bg-jade-100 dark:bg-jade-900/30' : 'bg-primary-100 dark:bg-primary-900/30';
+  const iconColor = isInflow ? palette.success : palette.primary;
 
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.7}>
-      <View className="items-center flex-row mt-4 mb-4">
+    <Pressable onPress={onPress}>
+      <View className="flex-row items-center py-4">
         <View
-          className={cn(
-            'items-center justify-center mr-4 shadow-black/10 shadow-sm rounded-full w-12 h-12',
-            getTransactionColor(transaction.transaction_type),
-          )}
+          className={cn('mr-4 h-12 w-12 items-center justify-center rounded-2xl', iconBg)}
         >
-          {getTransactionIcon(transaction.transaction_type)}
+          <Icon size={18} color={iconColor} />
         </View>
 
-        <View className="flex-1 gap-1">
+        <View className="flex-1">
           <Text
-            className="font-semibold text-foreground text-lg"
+            style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+            className="text-base text-foreground dark:text-dark-foreground"
             numberOfLines={1}
           >
-            {capitalize(
-              title.toLowerCase() == 'top'
-                ? 'Deposit'
-                : title.toLowerCase() == 'bill'
-                  ? 'Bill Payment'
-                  : title,
-            )}
+            {titleFromDescription(transaction.description)}
           </Text>
-          <Text className="font-normal text-gray-500">
-            {formatDate(transaction.processed_at)}
+          <Text
+            style={{ fontFamily: 'PlusJakartaSans_400Regular' }}
+            className="mt-0.5 text-xs text-muted-foreground dark:text-dark-muted-foreground"
+            numberOfLines={1}
+          >
+            {formatRelative(transaction.processed_at || transaction.created_at)}
+            {' · '}
+            {transaction.reference_id?.slice(-6)?.toUpperCase()}
           </Text>
         </View>
 
-        <View className="items-end flex flex-col justify-end gap-0.5">
-          <Text
-            className={cn('px-2 py-0.5 font-semibold text-xl', {
-              'text-green-600': !isRed(transaction.transaction_type),
-              'text-red-600': isRed(transaction.transaction_type),
-            })}
-          >
-            {formatAmount(
-              parseFloat(transaction.amount),
-              transaction?.transaction_type,
-            )}
-          </Text>
-          <Text
+        <View className="items-end ml-3">
+          <Money
+            value={isInflow ? Math.abs(parseFloat(transaction.amount)) : -Math.abs(parseFloat(transaction.amount))}
+            size="md"
+            showSign
             className={cn(
-              'text-sm px-2 py-0.5 capitalize font-medium',
-              getStatusColor(transaction.status),
+              isInflow
+                ? 'text-jade-600 dark:text-jade-300'
+                : 'text-foreground dark:text-dark-foreground',
             )}
-          >
-            {transaction.status}
-          </Text>
+          />
+          <View className="mt-1">
+            <Badge text={transaction.status} />
+          </View>
         </View>
       </View>
-    </TouchableOpacity>
+      {showSeparator ? (
+        <View className="h-px bg-hairline dark:bg-dark-hairline" />
+      ) : null}
+    </Pressable>
   );
 };

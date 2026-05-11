@@ -1,83 +1,78 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, Image } from 'react-native';
-import { colors } from '../constants/colors';
+import { Image, ImageStyle, Text, View, ViewStyle } from 'react-native';
+
+import { cn } from '@/lib/utils';
+import { useTheme } from '@/components/providers/theme-provider';
 
 interface UserAvatarProps {
-  name: string;
+  name?: string;
   imageUrl?: string;
   size?: number;
+  className?: string;
+  ringClassName?: string;
 }
+
+const getInitials = (name?: string) => {
+  if (!name) return '·';
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+};
 
 export const UserAvatar: React.FC<UserAvatarProps> = ({
   name,
   imageUrl,
-  size = 40,
+  size = 44,
+  className,
+  ringClassName,
 }) => {
-  const [imageError, setImageError] = useState(false);
+  const { palette } = useTheme();
+  const [errored, setErrored] = useState(false);
+  const showImage = imageUrl && !errored;
 
-  const fallbackUri = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1c2670&color=ffffff&size=${size}`;
-  // const uri = imageUrl && !imageError ? imageUrl : fallbackUri;
-  const uri = imageUrl || fallbackUri;
-
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map((word) => word.charAt(0))
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+  const containerStyle: ViewStyle = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+  };
+  const imageStyle: ImageStyle = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    backgroundColor: palette.surface,
   };
 
   return (
     <View
-      style={[
-        styles.container,
-        { width: size, height: size, borderRadius: size / 2 },
-      ]}
+      className={cn(
+        'items-center justify-center rounded-full bg-primary-100 dark:bg-primary-900/40',
+        ringClassName,
+      )}
+      style={containerStyle}
     >
-      {imageUrl ? (
+      {showImage ? (
         <Image
-          source={{ uri }}
-          style={[
-            styles.avatar,
-            { width: size, height: size, borderRadius: size / 2 },
-          ]}
-          onError={() => setImageError(true)}
-          onLoad={() => setImageError(false)}
+          source={{ uri: imageUrl }}
+          onError={() => setErrored(true)}
+          style={imageStyle}
         />
       ) : (
-        <View
-          style={[
-            styles.avatarFallback,
-            { width: size, height: size, borderRadius: size / 2 },
-          ]}
+        <Text
+          style={{
+            fontFamily: 'Fraunces_500Medium',
+            fontSize: size * 0.42,
+            color: palette.foreground,
+            letterSpacing: -0.5,
+          }}
+          className={cn(className)}
         >
-          <Text style={[styles.initials, { fontSize: size * 0.4 }]}>
-            {getInitials(name)}
-          </Text>
-        </View>
+          {getInitials(name)}
+        </Text>
       )}
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    position: 'relative',
-  },
-  avatar: {
-    backgroundColor: colors.card,
-  },
-  avatarFallback: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  initials: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-});

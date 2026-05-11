@@ -1,48 +1,93 @@
-// ThemeProvider.tsx
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useColorScheme } from 'nativewind';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-const ThemeContext = createContext<{
-  theme: 'light' | 'dark';
-  isDarkMode?: boolean;
+import { dark as darkTokens, light as lightTokens, colors } from '@/constants/colors';
+
+type ThemeName = 'light' | 'dark';
+
+type Palette = typeof lightTokens & {
+  primary: string;
+  primaryForeground: string;
+  secondary: string;
+  destructive: string;
+  success: string;
+  warning: string;
+};
+
+const buildPalette = (mode: ThemeName): Palette => {
+  const base = mode === 'dark' ? darkTokens : lightTokens;
+  return {
+    ...base,
+    primary: colors.primary,
+    primaryForeground: '#FFF8F0',
+    secondary: colors.secondary,
+    destructive: colors.destructive,
+    success: colors.success,
+    warning: colors.warning,
+  };
+};
+
+type ThemeValue = {
+  theme: ThemeName;
+  isDark: boolean;
+  palette: Palette;
   toggleTheme: () => void;
-}>({
-  theme: 'dark',
-  isDarkMode: true,
+  setTheme: (next: ThemeName) => void;
+};
+
+const ThemeContext = createContext<ThemeValue>({
+  theme: 'light',
+  isDark: false,
+  palette: buildPalette('light'),
   toggleTheme: () => {},
+  setTheme: () => {},
 });
+
+const STORAGE_KEY = 'zewallet:theme';
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { colorScheme: theme, toggleColorScheme } = useColorScheme();
+  const { colorScheme, setColorScheme } = useColorScheme();
+  const [hydrated, setHydrated] = useState(false);
 
-  // Persist the theme across app reloads
   useEffect(() => {
-    const loadTheme = async () => {
-      const storedTheme =
-        (await AsyncStorage.getItem('theme')) || theme || 'light';
-
-      if (storedTheme) {
-        await AsyncStorage.setItem('theme', storedTheme);
+    (async () => {
+      const stored = (await AsyncStorage.getItem(STORAGE_KEY)) as ThemeName | null;
+      if (stored === 'light' || stored === 'dark') {
+        setColorScheme(stored);
+      } else {
+        setColorScheme('light');
       }
-    };
-    loadTheme();
-  }, []);
+      setHydrated(true);
+    })();
+  }, [setColorScheme]);
 
-  const toggleTheme = async () => {
-    await AsyncStorage.setItem('theme', theme === 'dark' ? 'light' : 'dark');
-    toggleColorScheme();
+  const theme: ThemeName = colorScheme === 'dark' ? 'dark' : 'light';
+
+  const setTheme = async (next: ThemeName) => {
+    setColorScheme(next);
+    await AsyncStorage.setItem(STORAGE_KEY, next);
+  };
+
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
+
+  const value: ThemeValue = {
+    theme,
+    isDark: theme === 'dark',
+    palette: buildPalette(theme),
+    toggleTheme,
+    setTheme,
   };
 
   return (
-    <ThemeContext.Provider value={{ theme: theme || 'dark', toggleTheme }}>
+    <ThemeContext.Provider value={value}>
       <View
-        className={theme === 'dark' ? `${theme || 'dark'} flex-1` : 'flex-1'}
+        className={theme === 'dark' ? 'dark flex-1 bg-dark-background' : 'flex-1 bg-background'}
       >
-        {children}
+        {hydrated ? children : null}
       </View>
     </ThemeContext.Provider>
   );

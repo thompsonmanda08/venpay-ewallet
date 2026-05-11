@@ -1,6 +1,6 @@
 module.exports = function (api) {
   api.cache(true);
-  const plugins = ['react-native-reanimated/plugin'];
+  const plugins = ['react-native-worklets/plugin'];
 
   return {
     presets: [

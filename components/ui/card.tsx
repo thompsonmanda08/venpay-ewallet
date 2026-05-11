@@ -1,48 +1,47 @@
 import React from 'react';
-import { View, ViewStyle } from 'react-native';
-import { colors } from '@/constants/colors';
+import { View, ViewProps } from 'react-native';
+
 import { cn } from '@/lib/utils';
 
-interface CardProps {
+type CardVariant = 'surface' | 'elevated' | 'outline' | 'tint' | 'flat';
+
+interface CardProps extends ViewProps {
   children: React.ReactNode;
-  style?: ViewStyle;
-  padding?: number;
+  variant?: CardVariant;
+  padded?: boolean;
   className?: string;
-  variant?: 'default' | 'gradient' | 'flat';
+  // Back-compat alias — old code passed `variant="gradient"` or `padding` number.
+  padding?: number;
 }
+
+const variantClasses: Record<CardVariant, string> = {
+  surface: 'bg-surface dark:bg-dark-surface',
+  elevated: 'bg-elevated dark:bg-dark-elevated',
+  outline:
+    'bg-transparent border border-border dark:border-dark-border',
+  tint: 'bg-primary-50 dark:bg-primary-900/30',
+  flat: 'bg-elevated dark:bg-dark-elevated',
+};
 
 export const Card: React.FC<CardProps> = ({
   children,
-  style,
-  padding = 16,
-  variant = 'flat',
+  variant = 'surface',
+  padded = true,
   className,
+  style,
+  ...props
 }) => {
-  const getCardStyle = (): ViewStyle => {
-    const baseStyle: ViewStyle = {
-      borderRadius: 16,
-      padding,
-    };
-
-    switch (variant) {
-      case 'gradient':
-        return {
-          ...baseStyle,
-          backgroundColor: colors.white,
-          borderWidth: 1,
-          borderColor: colors.gray[100],
-        };
-      case 'flat':
-      default:
-        return {
-          ...baseStyle,
-          backgroundColor: colors.white,
-        };
-    }
-  };
-
   return (
-    <View className={cn('', className)} style={[getCardStyle(), style]}>
+    <View
+      className={cn(
+        'rounded-3xl',
+        variantClasses[variant],
+        padded ? 'p-5' : '',
+        className,
+      )}
+      style={style}
+      {...props}
+    >
       {children}
     </View>
   );

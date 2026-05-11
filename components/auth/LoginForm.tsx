@@ -1,59 +1,51 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigation } from '@react-navigation/native';
-import { useRouter, Link } from 'expo-router';
-import { Lock, Eye, EyeOff, AlertTriangle, Mail } from 'lucide-react-native';
-import { useState, useRef } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { Link, useRouter } from 'expo-router';
+import { AlertTriangle, Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
+import React, { useRef, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
-  View,
-  Text,
-  TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
+  Text,
   TextInput,
+  View,
 } from 'react-native';
 import { z } from 'zod';
 
+import { useTheme } from '@/components/providers/theme-provider';
 import { AlertBox } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { notify } from '@/components/ui/toast-container';
-import { primary } from '@/constants/colors';
-import { loginUser } from '@/services/biller-services';
+import { Eyebrow } from '@/components/ui/typography';
+import { loginUser } from '@/services/auth-services';
 import { useAuthStore } from '@/stores/authStore';
 import { User } from '@/types';
 
 const loginSchema = z.object({
-  // phone: z
-  //   .string()
-  //   .min(10, 'Phone Number must be at least 10 characters')
-  //   .regex(
-  //     PHONE_NUMBER_PATTERN,
-  //     'Zambian Phone Number must be numeric and valid',
-  //   )
-  //   .nonempty('Please enter a valid Phone Number'),
   email: z.string().email('Please enter a valid email'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+interface LoginFormProps {
+  handleTabChange: (tab: 'login' | 'register') => void;
+  onCloseSheet?: () => void;
+}
+
 export default function LoginForm({
   handleTabChange,
   onCloseSheet,
-}: {
-  handleTabChange: (tab: 'login' | 'register') => void;
-  onCloseSheet?: () => void;
-}) {
+}: LoginFormProps) {
+  const router = useRouter();
+  const { palette } = useTheme();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
-  const navigation = useNavigation();
-
-  const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
 
   const {
@@ -62,10 +54,7 @@ export default function LoginForm({
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-    },
+    defaultValues: { email: '', password: '' },
   });
 
   const onSubmit = async (data: LoginFormData) => {
@@ -74,12 +63,10 @@ export default function LoginForm({
 
     const response = await loginUser(data);
 
-    console.log('LOGIN RESPONSE:', response);
-
     if (response?.success) {
       notify({
-        title: 'Login Successful',
-        message: 'Welcome back! You are now logged in.',
+        title: 'Welcome back',
+        message: 'Signed in successfully.',
         duration: 2000,
         type: 'success',
       });
@@ -87,117 +74,132 @@ export default function LoginForm({
         isAuthenticated: true,
         user: response?.data?.user as User,
       });
+      onCloseSheet?.();
       router.replace('/(tabs)');
+      return;
     }
 
-    if (!response?.success) {
-      notify({
-        title: 'Login Failed',
-        message: response?.message || 'Please try again',
-        type: 'error',
-      });
-      useAuthStore.setState({
-        isAuthenticated: false,
-        user: null,
-      });
-      setError(response?.message);
-      setIsLoading(false);
-    }
+    notify({
+      title: 'Sign-in failed',
+      message: response?.message || 'Please try again',
+      type: 'error',
+    });
+    useAuthStore.setState({ isAuthenticated: false, user: null });
+    setError(response?.message || 'Sign-in failed');
+    setIsLoading(false);
   };
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={{ flex: 1 }}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
     >
-      <ScrollView bounces={false} className="flex-1 flex-grow">
-        <View className="px-8 flex-1 pb-32">
-          <View className="space-y-6">
-            <Controller
-              control={control}
-              name="email"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  ref={emailRef}
-                  label="Email Address"
-                  placeholder="name@example.com"
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  value={value}
-                  error={errors.email?.message}
-                  autoCapitalize="none"
-                  leftIcon={<Mail size={20} color={primary[300]} />}
-                  returnKeyType="next"
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                />
-              )}
+      <ScrollView
+        contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Eyebrow>Sign in</Eyebrow>
+        <Text
+          style={{ fontFamily: 'Fraunces_500Medium', letterSpacing: -0.8 }}
+          className="mt-1 mb-6 text-2xl text-foreground dark:text-dark-foreground"
+        >
+          Welcome back.
+        </Text>
+
+        <Controller
+          control={control}
+          name="email"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <Input
+              label="Email"
+              placeholder="you@example.com"
+              onChangeText={onChange}
+              onBlur={onBlur}
+              value={value}
+              error={errors.email?.message}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              leftIcon={<Mail size={18} color={palette.mutedForeground} />}
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
+          )}
+        />
 
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  ref={passwordRef}
-                  label="Password"
-                  placeholder="Enter your password"
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  value={value}
-                  error={errors.password?.message}
-                  secureTextEntry={!showPassword}
-                  leftIcon={<Lock size={20} color={primary[300]} />}
-                  rightIcon={
-                    <TouchableOpacity
-                      onPress={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? (
-                        <EyeOff size={20} color={primary[300]} />
-                      ) : (
-                        <Eye size={20} color={primary[300]} />
-                      )}
-                    </TouchableOpacity>
-                  }
-                  returnKeyType="done"
-                  onSubmitEditing={handleSubmit(onSubmit)}
-                />
-              )}
+        <Controller
+          control={control}
+          name="password"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <Input
+              ref={passwordRef}
+              label="Password"
+              placeholder="Enter your password"
+              onChangeText={onChange}
+              onBlur={onBlur}
+              value={value}
+              error={errors.password?.message}
+              secureTextEntry={!showPassword}
+              leftIcon={<Lock size={18} color={palette.mutedForeground} />}
+              rightIcon={
+                <Pressable onPress={() => setShowPassword(!showPassword)}>
+                  {showPassword ? (
+                    <EyeOff size={18} color={palette.mutedForeground} />
+                  ) : (
+                    <Eye size={18} color={palette.mutedForeground} />
+                  )}
+                </Pressable>
+              }
+              returnKeyType="done"
+              onSubmitEditing={handleSubmit(onSubmit)}
             />
+          )}
+        />
 
-            <Link href="/(auth)/forgot-password" asChild>
-              <TouchableOpacity className="mb-4" onPress={onCloseSheet}>
-                <Text className="text-primary-600 text-right font-medium">
-                  Forgot Password?
-                </Text>
-              </TouchableOpacity>
-            </Link>
-            {error && (
-              <AlertBox
-                Icon={<AlertTriangle size={20} color="#ef4444" />}
-                color="error"
-                text={error}
-              />
-            )}
-
-            <Button
-              onPress={handleSubmit(onSubmit)}
-              variant="default"
-              className="mt-4"
-              isLoading={isLoading}
-              loadingText="Signing in..."
+        <Link href="/(auth)/forgot-password" asChild>
+          <Pressable onPress={onCloseSheet} className="mb-5 self-end">
+            <Text
+              style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+              className="text-sm text-primary"
             >
-              Sign In
-            </Button>
+              Forgot password?
+            </Text>
+          </Pressable>
+        </Link>
 
-            <View className="mt-6 flex-row items-center justify-center">
-              <Text className="text-gray-600">Don't have an account? </Text>
-
-              <TouchableOpacity onPress={() => handleTabChange('register')}>
-                <Text className="text-primary-600 font-medium">Sign Up</Text>
-              </TouchableOpacity>
-            </View>
+        {error ? (
+          <View className="mb-4">
+            <AlertBox
+              tone="error"
+              text={error}
+              Icon={<AlertTriangle size={16} color={palette.destructive} />}
+            />
           </View>
+        ) : null}
+
+        <Button
+          variant="primary"
+          size="lg"
+          isLoading={isLoading}
+          loadingText="Signing in"
+          onPress={handleSubmit(onSubmit)}
+        >
+          Sign in
+        </Button>
+
+        <View className="mt-6 flex-row items-center justify-center">
+          <Text className="text-sm text-muted-foreground dark:text-dark-muted-foreground">
+            New here?{' '}
+          </Text>
+          <Pressable onPress={() => handleTabChange('register')}>
+            <Text
+              style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+              className="text-sm text-foreground underline dark:text-dark-foreground"
+            >
+              Create an account
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

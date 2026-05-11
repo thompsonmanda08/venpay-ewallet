@@ -1,25 +1,29 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useNavigation } from '@react-navigation/native';
+import { router } from 'expo-router';
+import { ChevronLeft, IdCard, Lock, Mail, Phone, User } from 'lucide-react-native';
 import React, { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
 } from 'react-native';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ChevronLeft } from 'lucide-react-native';
-import { useAuthStore } from '@/stores/authStore';
-import { colors, primary } from '@/constants/colors';
+
+import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useNavigation } from '@react-navigation/native';
+import { Eyebrow } from '@/components/ui/typography';
 import { MAX_PIN_LENGTH } from '@/constants';
+import { useAuthStore } from '@/stores/authStore';
+import { cn } from '@/lib/utils';
 
 const step1Schema = z.object({
   first_name: z.string().min(2, 'First name must be at least 2 characters'),
@@ -45,21 +49,12 @@ const step2Schema = z
         'Password must contain uppercase, lowercase, and number',
       ),
     confirmPassword: z.string(),
+    PIN1: z.string().min(MAX_PIN_LENGTH).max(MAX_PIN_LENGTH),
+    PIN2: z.string().min(MAX_PIN_LENGTH).max(MAX_PIN_LENGTH),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords don&apos;t match',
+    message: "Passwords don't match",
     path: ['confirmPassword'],
-  });
-const step3Schema = z
-  .object({
-    PIN1: z
-      .string()
-      .min(MAX_PIN_LENGTH, 'PIN must be 5 characters')
-      .max(MAX_PIN_LENGTH, 'PIN must be 5 characters'),
-    PIN2: z
-      .string()
-      .min(MAX_PIN_LENGTH, 'PIN must be 5 characters')
-      .max(MAX_PIN_LENGTH, 'PIN must be 5 characters'),
   })
   .refine((data) => data.PIN1 === data.PIN2, {
     message: "PINs don't match",
@@ -68,13 +63,13 @@ const step3Schema = z
 
 type Step1Data = z.infer<typeof step1Schema>;
 type Step2Data = z.infer<typeof step2Schema>;
-type Step3Data = z.infer<typeof step3Schema>;
 
 export default function RegisterScreen() {
   const [currentStep, setCurrentStep] = useState(1);
   const [step1Data, setStep1Data] = useState<Step1Data | null>(null);
   const { register, isLoading } = useAuthStore();
   const navigation = useNavigation();
+  const { palette } = useTheme();
 
   const step1Form = useForm<Step1Data>({
     resolver: zodResolver(step1Schema),
@@ -92,11 +87,6 @@ export default function RegisterScreen() {
     defaultValues: {
       password: '',
       confirmPassword: '',
-    },
-  });
-  const step3Form = useForm<Step3Data>({
-    resolver: zodResolver(step3Schema),
-    defaultValues: {
       PIN1: '',
       PIN2: '',
     },
@@ -109,15 +99,12 @@ export default function RegisterScreen() {
 
   const onStep2Submit = async (data: Step2Data) => {
     if (!step1Data) return;
-
     try {
-      const registrationData = {
+      const response = await register({
         ...step1Data,
         password: data.password,
         confirmPassword: data.confirmPassword,
-      };
-
-      const response = await register(registrationData);
+      });
       if (response.success) router.replace('/(auth)/login');
     } catch {
       Alert.alert('Registration Failed', 'Please try again.');
@@ -126,149 +113,100 @@ export default function RegisterScreen() {
 
   const goBack = () => {
     if (currentStep === 1) {
-      if (navigation.canGoBack()) {
-        router.back();
-      } else {
-        router.replace('/');
-      }
+      if (navigation.canGoBack()) router.back();
+      else router.replace('/');
     } else {
       setCurrentStep(1);
     }
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
-      {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 20,
-          paddingVertical: 16,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.gray[200],
-        }}
-      >
-        <TouchableOpacity onPress={goBack} style={{ marginRight: 16 }}>
-          <ChevronLeft size={24} color={colors.gray[700]} />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              fontSize: 18,
-              fontWeight: '600',
-              color: colors.gray[900],
-            }}
-          >
-            Create Account
-          </Text>
-          <Text
-            style={{
-              fontSize: 14,
-              color: colors.gray[500],
-            }}
-          >
-            Step {currentStep} of 2
-          </Text>
+    <SafeAreaView className="flex-1 bg-background dark:bg-dark-background">
+      <View className="flex-row items-center justify-between px-6 pt-2 pb-3">
+        <Pressable
+          onPress={goBack}
+          className="h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated"
+        >
+          <ChevronLeft size={18} color={palette.foreground} />
+        </Pressable>
+        <View className="flex-row items-center">
+          <View className={cn('h-1.5 w-8 rounded-full', currentStep >= 1 ? 'bg-foreground dark:bg-dark-foreground' : 'bg-hairline dark:bg-dark-hairline')} />
+          <View className={cn('ml-2 h-1.5 w-8 rounded-full', currentStep >= 2 ? 'bg-foreground dark:bg-dark-foreground' : 'bg-hairline dark:bg-dark-hairline')} />
         </View>
-      </View>
-
-      {/* Progress Bar */}
-      <View
-        style={{
-          height: 4,
-          backgroundColor: colors.gray[200],
-          marginHorizontal: 20,
-          marginVertical: 16,
-          borderRadius: 2,
-        }}
-      >
-        <View
-          style={{
-            height: '100%',
-            width: `${(currentStep / 2) * 100}%`,
-            backgroundColor: primary[500],
-            borderRadius: 2,
-          }}
-        />
+        <View className="h-11 w-11" />
       </View>
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
-        className="flex-1 h-full"
         keyboardVerticalOffset={Platform.OS === 'ios' ? 48 : 0}
       >
         <ScrollView
-          className="flex-1 h-full"
-          contentContainerStyle={{ padding: 20 }}
+          contentContainerStyle={{ padding: 24, paddingTop: 12, paddingBottom: 80 }}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           {currentStep === 1 ? (
-            <View>
+            <Animated.View entering={FadeInDown.duration(450)}>
+              <Eyebrow>Step 1 of 2</Eyebrow>
               <Text
-                style={{
-                  fontSize: 20,
-                  fontWeight: '600',
-                  color: colors.gray[900],
-                  marginBottom: 8,
-                }}
+                style={{ fontFamily: 'Fraunces_500Medium', letterSpacing: -1 }}
+                className="mt-2 text-[40px] leading-[56px] text-foreground dark:text-dark-foreground"
               >
-                Personal Information
+                Tell us{'\n'}about you.
               </Text>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.gray[600],
-                  marginBottom: 24,
-                }}
-              >
-                Please provide your personal details
+              <Text className="mt-3 mb-8 text-sm leading-6 text-muted-foreground dark:text-dark-muted-foreground">
+                Your details stay private. We use them to verify your identity
+                with the National Registration office.
               </Text>
 
-              <Controller
-                control={step1Form.control}
-                name="first_name"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    label="First Name"
-                    placeholder="Enter your first name"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    error={step1Form.formState.errors.first_name?.message}
-                  />
-                )}
-              />
-
-              <Controller
-                control={step1Form.control}
-                name="last_name"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    label="Last Name"
-                    placeholder="Enter your last name"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    error={step1Form.formState.errors.last_name?.message}
-                  />
-                )}
-              />
+              <View className="flex-row gap-3">
+                <Controller
+                  control={step1Form.control}
+                  name="first_name"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      label="First name"
+                      placeholder="Mwila"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={step1Form.formState.errors.first_name?.message}
+                      classNames={{ wrapper: 'flex-1' }}
+                    />
+                  )}
+                />
+                <Controller
+                  control={step1Form.control}
+                  name="last_name"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      label="Last name"
+                      placeholder="Banda"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={step1Form.formState.errors.last_name?.message}
+                      classNames={{ wrapper: 'flex-1' }}
+                    />
+                  )}
+                />
+              </View>
 
               <Controller
                 control={step1Form.control}
                 name="email"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Email Address"
-                    placeholder="Enter your email"
+                    label="Email"
+                    placeholder="you@example.com"
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
                     error={step1Form.formState.errors.email?.message}
                     keyboardType="email-address"
                     autoCapitalize="none"
+                    leftIcon={<Mail size={18} color={palette.mutedForeground} />}
                   />
                 )}
               />
@@ -278,13 +216,14 @@ export default function RegisterScreen() {
                 name="phone"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Mobile Number"
+                    label="Mobile number"
                     placeholder="+260 977 123 456"
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
                     error={step1Form.formState.errors.phone?.message}
                     keyboardType="phone-pad"
+                    leftIcon={<Phone size={18} color={palette.mutedForeground} />}
                   />
                 )}
               />
@@ -294,42 +233,38 @@ export default function RegisterScreen() {
                 name="identification_no"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="NRC Number"
+                    label="NRC number"
                     placeholder="123456/78/9"
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={
-                      step1Form.formState.errors.identification_no?.message
-                    }
+                    error={step1Form.formState.errors.identification_no?.message}
+                    leftIcon={<IdCard size={18} color={palette.mutedForeground} />}
                   />
                 )}
               />
 
-              <Button onPress={step1Form.handleSubmit(onStep1Submit)}>
+              <Button
+                variant="primary"
+                size="lg"
+                className="mt-4"
+                onPress={step1Form.handleSubmit(onStep1Submit)}
+              >
                 Continue
               </Button>
-            </View>
+            </Animated.View>
           ) : (
-            <>
+            <Animated.View entering={FadeInUp.duration(450)}>
+              <Eyebrow>Step 2 of 2</Eyebrow>
               <Text
-                style={{
-                  fontSize: 20,
-                  fontWeight: '600',
-                  color: colors.gray[900],
-                  marginBottom: 8,
-                }}
+                style={{ fontFamily: 'Fraunces_500Medium', letterSpacing: -1 }}
+                className="mt-2 text-[40px] leading-[56px] text-foreground dark:text-dark-foreground"
               >
-                Create Password
+                Secure{'\n'}your account.
               </Text>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.gray[600],
-                  marginBottom: 24,
-                }}
-              >
-                Choose a strong password for your account
+              <Text className="mt-3 mb-8 text-sm leading-6 text-muted-foreground dark:text-dark-muted-foreground">
+                Choose a strong password and a 5-digit PIN. The PIN authorises
+                payments.
               </Text>
 
               <Controller
@@ -338,12 +273,13 @@ export default function RegisterScreen() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     label="Password"
-                    placeholder="Enter your password"
+                    placeholder="Min. 8 characters"
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
                     error={step2Form.formState.errors.password?.message}
                     secureTextEntry
+                    leftIcon={<Lock size={18} color={palette.mutedForeground} />}
                   />
                 )}
               />
@@ -353,103 +289,85 @@ export default function RegisterScreen() {
                 name="confirmPassword"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Confirm Password"
-                    placeholder="Confirm your password"
+                    label="Confirm password"
+                    placeholder="Repeat password"
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
                     error={step2Form.formState.errors.confirmPassword?.message}
                     secureTextEntry
+                    leftIcon={<Lock size={18} color={palette.mutedForeground} />}
                   />
                 )}
               />
 
-              <View className="mt-8">
-                <Text
-                  style={{
-                    fontSize: 20,
-                    fontWeight: '600',
-                    color: colors.gray[900],
-                    marginBottom: 8,
-                  }}
-                >
-                  Create a PIN
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: colors.gray[600],
-                    marginBottom: 24,
-                  }}
-                >
-                  Create a PIN to authorize your transactions
-                </Text>
+              <View className="mt-2 mb-3">
+                <Eyebrow>Transaction PIN</Eyebrow>
+              </View>
+              <View className="flex-row gap-3">
                 <Controller
-                  control={step3Form.control}
+                  control={step2Form.control}
                   name="PIN1"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                       label="Create PIN"
-                      placeholder="Create a new PIN"
+                      placeholder="5 digits"
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
-                      error={step3Form.formState.errors.PIN2?.message}
+                      error={step2Form.formState.errors.PIN1?.message}
                       secureTextEntry
+                      keyboardType="number-pad"
                       maxLength={5}
+                      classNames={{ wrapper: 'flex-1' }}
                     />
                   )}
                 />
-
                 <Controller
-                  control={step3Form.control}
+                  control={step2Form.control}
                   name="PIN2"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                       label="Confirm PIN"
-                      placeholder="Confirm your PIN"
+                      placeholder="5 digits"
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
-                      error={step3Form.formState.errors.PIN2?.message}
+                      error={step2Form.formState.errors.PIN2?.message}
                       secureTextEntry
+                      keyboardType="number-pad"
                       maxLength={5}
+                      classNames={{ wrapper: 'flex-1' }}
                     />
                   )}
                 />
               </View>
 
               <Button
+                variant="primary"
+                size="lg"
                 className="mt-4"
                 onPress={step2Form.handleSubmit(onStep2Submit)}
                 isLoading={isLoading}
+                loadingText="Creating account"
               >
-                Create Account
+                Create account
               </Button>
-            </>
+            </Animated.View>
           )}
 
-          {/* Login Link */}
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginTop: 24,
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 14,
-                color: colors.gray[600],
-                marginRight: 4,
-              }}
-            >
-              Already have an account?
+          <View className="mt-8 flex-row items-center justify-center">
+            <Text className="text-sm text-muted-foreground dark:text-dark-muted-foreground">
+              Already with VenPay?{' '}
             </Text>
-            <Button variant="link" onPress={() => router.push('/(auth)/login')}>
-              Sign In
-            </Button>
+            <Pressable onPress={() => router.push('/(auth)/login')}>
+              <Text
+                style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+                className="text-sm text-foreground underline dark:text-dark-foreground"
+              >
+                Sign in
+              </Text>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

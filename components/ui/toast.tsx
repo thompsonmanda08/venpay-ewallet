@@ -1,15 +1,15 @@
 import {
-  X,
+  AlertTriangle,
   CircleAlert as AlertCircle,
   CircleCheck as CheckCircle,
   Info,
-  AlertTriangle,
+  X,
 } from 'lucide-react-native';
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Dimensions } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const { width } = Dimensions.get('window');
+import { useTheme } from '@/components/providers/theme-provider';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -30,147 +30,140 @@ const Toast = ({
   duration = 5000,
   onDismiss,
 }: ToastProps) => {
+  const { palette } = useTheme();
   const insets = useSafeAreaInsets();
   const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(-20)).current;
   const progress = useRef(new Animated.Value(0)).current;
 
-  const getIconColor = () => {
+  const accent = (() => {
     switch (type) {
       case 'success':
-        return '#00d15c';
+        return palette.success;
       case 'error':
-        return '#e40744';
-      case 'info':
-        return '#8893f8';
+        return palette.destructive;
       case 'warning':
-        return '#faaf16';
+        return palette.warning;
+      case 'info':
       default:
-        return '#4D5DFA';
+        return palette.primary;
     }
-  };
+  })();
 
-  const getIcon = () => {
+  const Icon = (() => {
     switch (type) {
       case 'success':
-        return <CheckCircle size={24} color={getIconColor()} />;
+        return CheckCircle;
       case 'error':
-        return <AlertCircle size={24} color={getIconColor()} />;
+        return AlertCircle;
       case 'warning':
-        return <AlertTriangle size={24} color={getIconColor()} />;
+        return AlertTriangle;
       case 'info':
-        return <Info size={24} color={getIconColor()} />;
       default:
-        return null;
+        return Info;
     }
-  };
+  })();
 
   useEffect(() => {
-    Animated.sequence([
+    Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 300,
+        duration: 280,
         useNativeDriver: true,
       }),
-      Animated.timing(progress, {
-        toValue: 1,
-        duration: duration - 300,
-        useNativeDriver: false,
-      }),
-    ]).start(() => {
-      Animated.timing(opacity, {
+      Animated.timing(translateY, {
         toValue: 0,
-        duration: 300,
+        duration: 280,
         useNativeDriver: true,
-      }).start(() => onDismiss(id));
+      }),
+    ]).start();
+
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: duration - 280,
+      useNativeDriver: false,
+    }).start(({ finished }) => {
+      if (!finished) return;
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: 220,
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateY, {
+          toValue: -20,
+          duration: 220,
+          useNativeDriver: true,
+        }),
+      ]).start(() => onDismiss(id));
     });
   }, []);
 
   return (
     <Animated.View
-      style={[
-        styles.container,
-        {
-          opacity,
-          transform: [
-            {
-              translateY: opacity.interpolate({
-                inputRange: [0, 1],
-                outputRange: [-20, 0],
-              }),
-            },
-          ],
-          marginTop: insets.top + 10,
-        },
-      ]}
+      pointerEvents="box-none"
+      style={{
+        position: 'absolute',
+        top: insets.top + 12,
+        left: 16,
+        right: 16,
+        opacity,
+        transform: [{ translateY }],
+      }}
     >
-      <View style={styles.content}>
-        <View style={styles.iconContainer}>{getIcon()}</View>
-        <View style={styles.textContainer}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
+      <View
+        className="overflow-hidden rounded-3xl border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated"
+        style={{
+          shadowColor: '#1F1611',
+          shadowOffset: { width: 0, height: 12 },
+          shadowOpacity: 0.12,
+          shadowRadius: 24,
+          elevation: 10,
+        }}
+      >
+        <View className="flex-row items-start px-4 py-4">
+          <View
+            className="mr-3 h-9 w-9 items-center justify-center rounded-2xl"
+            style={{ backgroundColor: `${accent}22` }}
+          >
+            <Icon size={16} color={accent} />
+          </View>
+          <View className="flex-1">
+            <Text
+              style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+              className="text-sm text-foreground dark:text-dark-foreground"
+            >
+              {title}
+            </Text>
+            {message ? (
+              <Text
+                style={{ fontFamily: 'PlusJakartaSans_400Regular' }}
+                className="mt-0.5 text-xs leading-5 text-muted-foreground dark:text-dark-muted-foreground"
+              >
+                {message}
+              </Text>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => onDismiss(id)}
+            className="ml-3 h-7 w-7 items-center justify-center rounded-full"
+          >
+            <X size={14} color={palette.mutedForeground} />
+          </Pressable>
         </View>
-        <X size={20} color="#9E9E9E" />
-      </View>
-      <Animated.View
-        style={[
-          styles.progressBar,
-          {
-            backgroundColor: getIconColor(),
+        <Animated.View
+          style={{
+            height: 2,
             width: progress.interpolate({
               inputRange: [0, 1],
-              outputRange: [width - 32, 0],
+              outputRange: ['100%', '0%'],
             }),
-          },
-        ]}
-      />
+            backgroundColor: accent,
+          }}
+        />
+      </View>
     </Animated.View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    position: 'absolute',
-    top: 0,
-    left: 16,
-    right: 16,
-    backgroundColor: 'white',
-    borderRadius: 12,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    overflow: 'hidden',
-  },
-  content: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-  },
-  iconContainer: {
-    marginRight: 12,
-  },
-  textContainer: {
-    flex: 1,
-    marginRight: 12,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#212121',
-    marginBottom: 4,
-  },
-  message: {
-    fontSize: 14,
-    color: '#757575',
-  },
-  progressBar: {
-    height: 4,
-    backgroundColor: '#4CAF50',
-  },
-});
 
 export default Toast;

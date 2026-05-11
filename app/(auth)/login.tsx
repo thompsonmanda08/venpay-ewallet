@@ -1,30 +1,31 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { Lock, Phone } from 'lucide-react-native';
 import React from 'react';
+import { useForm, Controller } from 'react-hook-form';
 import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
 } from 'react-native';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
-import { useAuthStore } from '@/stores/authStore';
-import { colors, primary } from '@/constants/colors';
+import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import images from '@/constants/images';
-import { useQueryClient } from '@tanstack/react-query';
+import { Eyebrow } from '@/components/ui/typography';
 import {
   useInvalidateProfile,
   useInvalidateWallet,
 } from '@/services/account-services';
+import { useAuthStore } from '@/stores/authStore';
 
 const loginSchema = z.object({
   phone: z
@@ -38,6 +39,7 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
   const queryClient = useQueryClient();
+  const { palette } = useTheme();
 
   useInvalidateProfile();
   useInvalidateWallet();
@@ -50,15 +52,10 @@ export default function LoginScreen() {
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      phone: '',
-      password: '',
-    },
+    defaultValues: { phone: '', password: '' },
   });
 
   const onSubmit = async (data: LoginFormData) => {
-    console.log('Logging in...:', data);
-
     try {
       const response = await login(data);
       queryClient.invalidateQueries();
@@ -69,126 +66,122 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
+    <SafeAreaView className="flex-1 bg-background dark:bg-dark-background">
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
       >
         <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{ flexGrow: 1, padding: 20 }}
+          contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: 8 }}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <View style={{ flex: 1, justifyContent: 'center' }}>
-            {/* Header */}
-            <View style={{ alignItems: 'center', marginBottom: 40 }}>
-              <Image
-                source={images.logoIcon}
-                className="w-[100px] h-[100px]"
-                resizeMode="contain"
-              />
-              <Text
-                style={{
-                  fontSize: 32,
-                  fontWeight: 'bold',
-                  color: colors.primary,
-                  marginBottom: 8,
-                }}
-              >
-                ZeWallet
-              </Text>
-              <Text
-                style={{
-                  fontSize: 16,
-                  color: colors.gray[600],
-                  textAlign: 'center',
-                }}
-              >
-                Welcome back! Sign in to your account
-              </Text>
-            </View>
-
-            {/* Login Form */}
-            <View className="space-y-4">
-              <Controller
-                control={control}
-                name="phone"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    label="Mobile Number"
-                    placeholder="+260 977 123 456"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    error={errors.phone?.message}
-                    keyboardType="phone-pad"
-                    autoCapitalize="none"
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="password"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    label="Password"
-                    placeholder="Enter your password"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    error={errors.password?.message}
-                    secureTextEntry
-                  />
-                )}
-              />
-
-              <TouchableOpacity
-                style={{ alignSelf: 'flex-end', marginBottom: 24 }}
-              >
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: primary[500],
-                    fontWeight: '500',
-                  }}
-                >
-                  Forgot Password?
-                </Text>
-              </TouchableOpacity>
-
-              <Button onPress={handleSubmit(onSubmit)} isLoading={isLoading}>
-                Sign In
-              </Button>
-            </View>
-
-            {/* Register Link */}
-            <View
+          <Animated.View entering={FadeInDown.duration(450)} className="mt-6 mb-10">
+            <Eyebrow>VenPay · Signing in</Eyebrow>
+            <Text
               style={{
-                flexDirection: 'row',
-                justifyContent: 'center',
-                alignItems: 'center',
-                marginTop: 24,
+                fontFamily: 'Fraunces_500Medium',
+                letterSpacing: -1.2,
               }}
+              className="mt-2 text-[44px] leading-[60px] text-foreground dark:text-dark-foreground"
+            >
+              Welcome{'\n'}back.
+            </Text>
+            <Text
+              style={{ fontFamily: 'PlusJakartaSans_400Regular' }}
+              className="mt-4 max-w-[300px] text-base leading-7 text-muted-foreground dark:text-dark-muted-foreground"
+            >
+              Sign in with your mobile number to continue managing your money.
+            </Text>
+          </Animated.View>
+
+          <Animated.View entering={FadeInUp.delay(150).duration(550)}>
+            <Controller
+              control={control}
+              name="phone"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  label="Mobile number"
+                  placeholder="+260 977 123 456"
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={errors.phone?.message}
+                  keyboardType="phone-pad"
+                  autoCapitalize="none"
+                  leftIcon={<Phone size={18} color={palette.mutedForeground} />}
+                />
+              )}
+            />
+
+            <Controller
+              control={control}
+              name="password"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  label="Password"
+                  placeholder="Enter your password"
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={errors.password?.message}
+                  secureTextEntry
+                  leftIcon={<Lock size={18} color={palette.mutedForeground} />}
+                />
+              )}
+            />
+
+            <Pressable
+              onPress={() => router.push('/(auth)/forgot-password')}
+              className="mb-6 self-end"
             >
               <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.gray[600],
-                  marginRight: 4,
-                }}
+                style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+                className="text-sm text-primary"
               >
-                Don&apos;t have an account?
+                Forgot password?
               </Text>
-              <Button
-                variant="link"
-                onPress={() => router.push('/(auth)/register')}
+            </Pressable>
+
+            <Button
+              variant="primary"
+              size="lg"
+              onPress={handleSubmit(onSubmit)}
+              isLoading={isLoading}
+              loadingText="Signing in"
+            >
+              Sign in
+            </Button>
+
+            <View className="mt-8 flex-row items-center">
+              <View className="flex-1 h-px bg-hairline dark:bg-dark-hairline" />
+              <Text
+                style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
+                className="mx-3 text-xs uppercase tracking-widest text-muted-foreground dark:text-dark-muted-foreground"
               >
-                Sign Up
-              </Button>
+                or
+              </Text>
+              <View className="flex-1 h-px bg-hairline dark:bg-dark-hairline" />
             </View>
-          </View>
+
+            <View className="mt-6 flex-row items-center justify-center">
+              <Text
+                style={{ fontFamily: 'PlusJakartaSans_400Regular' }}
+                className="text-sm text-muted-foreground dark:text-dark-muted-foreground"
+              >
+                New to VenPay?{' '}
+              </Text>
+              <Pressable onPress={() => router.push('/(auth)/register')}>
+                <Text
+                  style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+                  className="text-sm text-foreground underline dark:text-dark-foreground"
+                >
+                  Create an account
+                </Text>
+              </Pressable>
+            </View>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -1,35 +1,55 @@
-import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  Switch,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, Stack } from 'expo-router';
-import {
-  ArrowLeft,
   Bell,
-  Shield,
+  CreditCard,
+  Download,
   Eye,
   EyeOff,
-  Smartphone,
-  CreditCard,
+  Fingerprint,
   Globe,
   Lock,
-  Fingerprint,
   Mail,
   MessageSquare,
+  Shield,
+  Smartphone,
+  TrashIcon,
 } from 'lucide-react-native';
+import React, { useState } from 'react';
+import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, primary } from '@/constants/colors';
-import { Card } from '@/components/ui/card';
+import AppBar from '@/components/ui/appbar';
 import { Button } from '@/components/ui/button';
+import { Eyebrow } from '@/components/ui/typography';
+import { useTheme } from '@/components/providers/theme-provider';
+import { cn } from '@/lib/utils';
+
+type Settings = {
+  notifications: {
+    push: boolean;
+    email: boolean;
+    sms: boolean;
+    transactions: boolean;
+    promotions: boolean;
+  };
+  privacy: {
+    showBalance: boolean;
+    activityStatus: boolean;
+  };
+  security: {
+    biometric: boolean;
+    twoFactor: boolean;
+    sessionTimeout: string;
+  };
+  preferences: {
+    language: string;
+    currency: string;
+    autoBackup: boolean;
+  };
+};
 
 export default function AccountSettingsScreen() {
-  const [settings, setSettings] = useState({
+  const { palette } = useTheme();
+  const [settings, setSettings] = useState<Settings>({
     notifications: {
       push: true,
       email: true,
@@ -37,521 +57,302 @@ export default function AccountSettingsScreen() {
       transactions: true,
       promotions: false,
     },
-    privacy: {
-      showBalance: true,
-      profileVisibility: 'friends',
-      activityStatus: true,
-    },
-    security: {
-      biometric: false,
-      twoFactor: false,
-      sessionTimeout: '15min',
-    },
-    preferences: {
-      language: 'English',
-      currency: 'ZMW',
-      autoBackup: true,
-    },
+    privacy: { showBalance: true, activityStatus: true },
+    security: { biometric: false, twoFactor: false, sessionTimeout: '15 min' },
+    preferences: { language: 'English', currency: 'ZMW', autoBackup: true },
   });
 
-  const updateSetting = (
-    category: keyof typeof settings,
-    key: string,
+  const update = <K extends keyof Settings>(
+    category: K,
+    key: keyof Settings[K],
     value: any,
   ) => {
     setSettings((prev) => ({
       ...prev,
-      [category]: {
-        ...prev[category],
-        [key]: value,
-      },
+      [category]: { ...prev[category], [key]: value },
     }));
   };
 
-  const SettingItem = ({
-    icon: Icon,
+  const Row = ({
+    Icon,
     title,
     subtitle,
     value,
     type = 'switch',
     onPress,
-    options = [],
+    destructive,
+    showDivider = true,
   }: {
-    icon: any;
+    Icon: any;
     title: string;
     subtitle?: string;
     value?: any;
     type?: 'switch' | 'select' | 'action';
     onPress?: () => void;
-    options?: string[];
+    destructive?: boolean;
+    showDivider?: boolean;
   }) => (
-    <Card style={{ marginBottom: 12 }}>
-      <TouchableOpacity
-        onPress={onPress}
-        disabled={type === 'switch'}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          opacity: type === 'action' ? 1 : 0.9,
-        }}
+    <View>
+      <Pressable
+        className="flex-row items-center px-5 py-4"
+        onPress={type === 'switch' ? undefined : onPress}
+        disabled={type === 'switch' && !onPress}
       >
         <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
-            backgroundColor: primary[100],
-            justifyContent: 'center',
-            alignItems: 'center',
-            marginRight: 16,
-          }}
+          className={cn(
+            'mr-4 h-10 w-10 items-center justify-center rounded-2xl',
+            destructive
+              ? 'bg-destructive-50 dark:bg-destructive-800/30'
+              : 'bg-surface dark:bg-dark-surface',
+          )}
         >
-          <Icon size={20} color={primary[500]} />
+          <Icon
+            size={16}
+            color={destructive ? palette.destructive : palette.foreground}
+          />
         </View>
-        <View style={{ flex: 1 }}>
+        <View className="flex-1">
           <Text
-            style={{
-              fontSize: 16,
-              fontWeight: '500',
-              color: colors.gray[900],
-              marginBottom: subtitle ? 2 : 0,
-            }}
+            style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+            className={cn(
+              'text-sm',
+              destructive
+                ? 'text-destructive'
+                : 'text-foreground dark:text-dark-foreground',
+            )}
           >
             {title}
           </Text>
-          {subtitle && (
-            <Text
-              style={{
-                fontSize: 14,
-                color: colors.gray[600],
-              }}
-            >
+          {subtitle ? (
+            <Text className="mt-0.5 text-xs text-muted-foreground dark:text-dark-muted-foreground">
               {subtitle}
             </Text>
-          )}
+          ) : null}
         </View>
-        {type === 'switch' && (
+        {type === 'switch' ? (
           <Switch
-            value={value}
-            onValueChange={(newValue) => onPress && onPress()}
-            trackColor={{
-              false: colors.gray[300],
-              true: primary[500],
-            }}
-            thumbColor={colors.white}
+            value={!!value}
+            onValueChange={() => onPress && onPress()}
+            trackColor={{ false: palette.border, true: palette.primary }}
+            thumbColor="#FFFFFF"
           />
-        )}
-        {type === 'select' && (
+        ) : type === 'select' ? (
           <Text
-            style={{
-              fontSize: 14,
-              color: colors.gray[600],
-              marginRight: 8,
-            }}
+            style={{ fontFamily: 'JetBrainsMono_500Medium' }}
+            className="text-xs uppercase tracking-widest text-muted-foreground dark:text-dark-muted-foreground"
           >
             {value}
           </Text>
-        )}
-      </TouchableOpacity>
-    </Card>
+        ) : null}
+      </Pressable>
+      {showDivider ? (
+        <View className="ml-[68px] h-px bg-hairline dark:bg-dark-hairline" />
+      ) : null}
+    </View>
   );
 
-  const showLanguageOptions = () => {
-    Alert.alert('Select Language', 'Choose your preferred language', [
-      {
-        text: 'English',
-        onPress: () => updateSetting('preferences', 'language', 'English'),
-      },
-      {
-        text: 'Bemba',
-        onPress: () => updateSetting('preferences', 'language', 'Bemba'),
-      },
-      {
-        text: 'Nyanja',
-        onPress: () => updateSetting('preferences', 'language', 'Nyanja'),
-      },
+  const showLanguage = () =>
+    Alert.alert('Language', 'Choose your preferred language', [
+      { text: 'English', onPress: () => update('preferences', 'language', 'English') },
+      { text: 'Bemba', onPress: () => update('preferences', 'language', 'Bemba') },
+      { text: 'Nyanja', onPress: () => update('preferences', 'language', 'Nyanja') },
       { text: 'Cancel', style: 'cancel' },
     ]);
-  };
 
-  const showCurrencyOptions = () => {
-    Alert.alert('Select Currency', 'Choose your preferred currency', [
-      {
-        text: 'ZMW (Zambian Kwacha)',
-        onPress: () => updateSetting('preferences', 'currency', 'ZMW'),
-      },
-      {
-        text: 'USD (US Dollar)',
-        onPress: () => updateSetting('preferences', 'currency', 'USD'),
-      },
+  const showCurrency = () =>
+    Alert.alert('Currency', 'Pick your default', [
+      { text: 'ZMW · Zambian Kwacha', onPress: () => update('preferences', 'currency', 'ZMW') },
+      { text: 'USD · US Dollar', onPress: () => update('preferences', 'currency', 'USD') },
       { text: 'Cancel', style: 'cancel' },
     ]);
-  };
 
-  const showSessionTimeoutOptions = () => {
-    Alert.alert('Session Timeout', 'Choose when to automatically log out', [
-      {
-        text: '5 minutes',
-        onPress: () => updateSetting('security', 'sessionTimeout', '5min'),
-      },
-      {
-        text: '15 minutes',
-        onPress: () => updateSetting('security', 'sessionTimeout', '15min'),
-      },
-      {
-        text: '30 minutes',
-        onPress: () => updateSetting('security', 'sessionTimeout', '30min'),
-      },
-      {
-        text: '1 hour',
-        onPress: () => updateSetting('security', 'sessionTimeout', '1hour'),
-      },
+  const showSession = () =>
+    Alert.alert('Session timeout', 'Auto sign-out after', [
+      { text: '5 min', onPress: () => update('security', 'sessionTimeout', '5 min') },
+      { text: '15 min', onPress: () => update('security', 'sessionTimeout', '15 min') },
+      { text: '30 min', onPress: () => update('security', 'sessionTimeout', '30 min') },
+      { text: '1 hour', onPress: () => update('security', 'sessionTimeout', '1 hour') },
       { text: 'Cancel', style: 'cancel' },
     ]);
-  };
+
+  const Group = ({
+    title,
+    children,
+  }: {
+    title: string;
+    children: React.ReactNode;
+  }) => (
+    <>
+      <Eyebrow className="mt-6 mb-2 px-1">{title}</Eyebrow>
+      <View className="overflow-hidden rounded-3xl border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated">
+        {children}
+      </View>
+    </>
+  );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
-      <Stack.Screen
-        options={{
-          title: 'Account Settings',
-          headerStyle: { backgroundColor: primary[500] },
-          headerTintColor: colors.white,
-          headerTitleStyle: { fontWeight: 'bold' },
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => router.back()}>
-              <ArrowLeft size={24} color={colors.white} />
-            </TouchableOpacity>
-          ),
-        }}
-      />
+    <SafeAreaView className="flex-1 bg-background dark:bg-dark-background" edges={['top']}>
+      <AppBar showBack title="Settings" eyebrow="Account" />
+      <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 80 }}>
+        <Group title="Notifications">
+          <Row
+            Icon={Bell}
+            title="Push"
+            subtitle="On-device alerts"
+            value={settings.notifications.push}
+            onPress={() => update('notifications', 'push', !settings.notifications.push)}
+          />
+          <Row
+            Icon={Mail}
+            title="Email"
+            subtitle="Summaries and receipts"
+            value={settings.notifications.email}
+            onPress={() => update('notifications', 'email', !settings.notifications.email)}
+          />
+          <Row
+            Icon={MessageSquare}
+            title="SMS"
+            subtitle="Transaction confirmations"
+            value={settings.notifications.sms}
+            onPress={() => update('notifications', 'sms', !settings.notifications.sms)}
+          />
+          <Row
+            Icon={CreditCard}
+            title="Transaction alerts"
+            subtitle="Every credit and debit"
+            value={settings.notifications.transactions}
+            onPress={() =>
+              update('notifications', 'transactions', !settings.notifications.transactions)
+            }
+          />
+          <Row
+            Icon={Bell}
+            title="Promotional"
+            subtitle="Offers and rewards"
+            value={settings.notifications.promotions}
+            onPress={() =>
+              update('notifications', 'promotions', !settings.notifications.promotions)
+            }
+            showDivider={false}
+          />
+        </Group>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
-        {/* Notifications Section */}
-        <Text
-          style={{
-            fontSize: 18,
-            fontWeight: '600',
-            color: colors.gray[900],
-            marginBottom: 16,
-          }}
-        >
-          Notifications
-        </Text>
+        <Group title="Privacy">
+          <Row
+            Icon={settings.privacy.showBalance ? Eye : EyeOff}
+            title="Show balance on home"
+            value={settings.privacy.showBalance}
+            onPress={() =>
+              update('privacy', 'showBalance', !settings.privacy.showBalance)
+            }
+          />
+          <Row
+            Icon={Globe}
+            title="Activity status"
+            subtitle="Let contacts see you're active"
+            value={settings.privacy.activityStatus}
+            onPress={() =>
+              update('privacy', 'activityStatus', !settings.privacy.activityStatus)
+            }
+            showDivider={false}
+          />
+        </Group>
 
-        <SettingItem
-          icon={Bell}
-          title="Push Notifications"
-          subtitle="Receive notifications on your device"
-          value={settings.notifications.push}
-          onPress={() =>
-            updateSetting('notifications', 'push', !settings.notifications.push)
-          }
-        />
+        <Group title="Security">
+          <Row
+            Icon={Fingerprint}
+            title="Biometrics"
+            subtitle="Face or fingerprint unlock"
+            value={settings.security.biometric}
+            onPress={() =>
+              update('security', 'biometric', !settings.security.biometric)
+            }
+          />
+          <Row
+            Icon={Shield}
+            title="Two-factor authentication"
+            subtitle="Required on new devices"
+            value={settings.security.twoFactor}
+            onPress={() =>
+              update('security', 'twoFactor', !settings.security.twoFactor)
+            }
+          />
+          <Row
+            Icon={Lock}
+            title="Session timeout"
+            type="select"
+            value={settings.security.sessionTimeout}
+            onPress={showSession}
+            showDivider={false}
+          />
+        </Group>
 
-        <SettingItem
-          icon={Mail}
-          title="Email Notifications"
-          subtitle="Receive notifications via email"
-          value={settings.notifications.email}
-          onPress={() =>
-            updateSetting(
-              'notifications',
-              'email',
-              !settings.notifications.email,
-            )
-          }
-        />
+        <Group title="Preferences">
+          <Row
+            Icon={Globe}
+            title="Language"
+            type="select"
+            value={settings.preferences.language}
+            onPress={showLanguage}
+          />
+          <Row
+            Icon={CreditCard}
+            title="Default currency"
+            type="select"
+            value={settings.preferences.currency}
+            onPress={showCurrency}
+          />
+          <Row
+            Icon={Smartphone}
+            title="Auto-backup"
+            subtitle="Sync to VenPay cloud"
+            value={settings.preferences.autoBackup}
+            onPress={() =>
+              update('preferences', 'autoBackup', !settings.preferences.autoBackup)
+            }
+            showDivider={false}
+          />
+        </Group>
 
-        <SettingItem
-          icon={MessageSquare}
-          title="SMS Notifications"
-          subtitle="Receive notifications via SMS"
-          value={settings.notifications.sms}
-          onPress={() =>
-            updateSetting('notifications', 'sms', !settings.notifications.sms)
-          }
-        />
+        <Group title="Account actions">
+          <Row
+            Icon={Download}
+            title="Export data"
+            subtitle="Receive a copy of your account"
+            type="action"
+            onPress={() =>
+              Alert.alert('Export queued', 'We will email you a copy shortly.')
+            }
+          />
+          <Row
+            Icon={TrashIcon}
+            title="Delete account"
+            subtitle="Permanent and irreversible"
+            type="action"
+            destructive
+            onPress={() =>
+              Alert.alert(
+                'Delete account',
+                'This cannot be undone. Are you sure?',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Delete', style: 'destructive' },
+                ],
+              )
+            }
+            showDivider={false}
+          />
+        </Group>
 
-        <SettingItem
-          icon={CreditCard}
-          title="Transaction Alerts"
-          subtitle="Get notified of all transactions"
-          value={settings.notifications.transactions}
-          onPress={() =>
-            updateSetting(
-              'notifications',
-              'transactions',
-              !settings.notifications.transactions,
-            )
-          }
-        />
-
-        <SettingItem
-          icon={Bell}
-          title="Promotional Offers"
-          subtitle="Receive offers and promotions"
-          value={settings.notifications.promotions}
-          onPress={() =>
-            updateSetting(
-              'notifications',
-              'promotions',
-              !settings.notifications.promotions,
-            )
-          }
-        />
-
-        {/* Privacy Section */}
-        <Text
-          style={{
-            fontSize: 18,
-            fontWeight: '600',
-            color: colors.gray[900],
-            marginTop: 32,
-            marginBottom: 16,
-          }}
-        >
-          Privacy
-        </Text>
-
-        <SettingItem
-          icon={settings.privacy.showBalance ? Eye : EyeOff}
-          title="Show Balance"
-          subtitle="Display wallet balance on home screen"
-          value={settings.privacy.showBalance}
-          onPress={() =>
-            updateSetting(
-              'privacy',
-              'showBalance',
-              !settings.privacy.showBalance,
-            )
-          }
-        />
-
-        <SettingItem
-          icon={Globe}
-          title="Activity Status"
-          subtitle="Show when you're active"
-          value={settings.privacy.activityStatus}
-          onPress={() =>
-            updateSetting(
-              'privacy',
-              'activityStatus',
-              !settings.privacy.activityStatus,
-            )
-          }
-        />
-
-        {/* Security Section */}
-        <Text
-          style={{
-            fontSize: 18,
-            fontWeight: '600',
-            color: colors.gray[900],
-            marginTop: 32,
-            marginBottom: 16,
-          }}
-        >
-          Security
-        </Text>
-
-        <SettingItem
-          icon={Fingerprint}
-          title="Biometric Authentication"
-          subtitle="Use fingerprint or face ID"
-          value={settings.security.biometric}
-          onPress={() =>
-            updateSetting('security', 'biometric', !settings.security.biometric)
-          }
-        />
-
-        <SettingItem
-          icon={Shield}
-          title="Two-Factor Authentication"
-          subtitle="Add extra security to your account"
-          value={settings.security.twoFactor}
-          onPress={() =>
-            updateSetting('security', 'twoFactor', !settings.security.twoFactor)
-          }
-        />
-
-        <SettingItem
-          icon={Lock}
-          title="Session Timeout"
-          subtitle="Automatically log out after inactivity"
-          value={settings.security.sessionTimeout}
-          type="select"
-          onPress={showSessionTimeoutOptions}
-        />
-
-        {/* Preferences Section */}
-        <Text
-          style={{
-            fontSize: 18,
-            fontWeight: '600',
-            color: colors.gray[900],
-            marginTop: 32,
-            marginBottom: 16,
-          }}
-        >
-          Preferences
-        </Text>
-
-        <SettingItem
-          icon={Globe}
-          title="Language"
-          subtitle="Choose your preferred language"
-          value={settings.preferences.language}
-          type="select"
-          onPress={showLanguageOptions}
-        />
-
-        <SettingItem
-          icon={CreditCard}
-          title="Default Currency"
-          subtitle="Primary currency for transactions"
-          value={settings.preferences.currency}
-          type="select"
-          onPress={showCurrencyOptions}
-        />
-
-        <SettingItem
-          icon={Smartphone}
-          title="Auto Backup"
-          subtitle="Automatically backup your data"
-          value={settings.preferences.autoBackup}
-          onPress={() =>
-            updateSetting(
-              'preferences',
-              'autoBackup',
-              !settings.preferences.autoBackup,
-            )
-          }
-        />
-
-        {/* Account Actions */}
-        <Text
-          style={{
-            fontSize: 18,
-            fontWeight: '600',
-            color: colors.gray[900],
-            marginTop: 32,
-            marginBottom: 16,
-          }}
-        >
-          Account Actions
-        </Text>
-
-        <TouchableOpacity
-          onPress={() =>
-            Alert.alert(
-              'Export Data',
-              'Your data export will be sent to your email address.',
-            )
-          }
-        >
-          <Card style={{ marginBottom: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: colors.primary,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  marginRight: 16,
-                }}
-              >
-                <Mail size={20} color={colors.white} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: '500',
-                    color: colors.gray[900],
-                    marginBottom: 2,
-                  }}
-                >
-                  Export Data
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: colors.gray[600],
-                  }}
-                >
-                  Download your account data
-                </Text>
-              </View>
-            </View>
-          </Card>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() =>
-            Alert.alert(
-              'Delete Account',
-              'Are you sure you want to delete your account? This action cannot be undone.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Delete', style: 'destructive' },
-              ],
-            )
-          }
-        >
-          <Card
-            style={{
-              marginBottom: 24,
-              borderColor: colors.secondary[200],
-              borderWidth: 1,
-            }}
+        <View className="mt-8">
+          <Button
+            variant="primary"
+            size="lg"
+            onPress={() => Alert.alert('Saved', 'Your settings have been updated.')}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: colors.secondary[100],
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  marginRight: 16,
-                }}
-              >
-                <Shield size={20} color={colors.secondary[500]} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: '500',
-                    color: colors.secondary[500],
-                    marginBottom: 2,
-                  }}
-                >
-                  Delete Account
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: colors.gray[600],
-                  }}
-                >
-                  Permanently delete your account
-                </Text>
-              </View>
-            </View>
-          </Card>
-        </TouchableOpacity>
-
-        {/* Save Button */}
-        <Button
-          onPress={() => Alert.alert('Success', 'Settings saved successfully!')}
-        >
-          Save Settings
-        </Button>
+            Save settings
+          </Button>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

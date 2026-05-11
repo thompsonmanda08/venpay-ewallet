@@ -1,62 +1,160 @@
+/**
+ * Soft Lux palette — warm oat (light) + warm olive-charcoal (dark).
+ *
+ * Primary stays coral `#E7625D` across both themes.
+ * Dark surfaces now follow the HeroUI olive-charcoal scheme:
+ *   bg #1b1b18 / surface #33322e / elevated #2a2926 / fg #ececec
+ */
+
+export const coral = {
+  50: '#FEF1F0',
+  100: '#FCDAD8',
+  200: '#F8B6B3',
+  300: '#F2918D',
+  400: '#ED7672',
+  500: '#E7625D',
+  600: '#CA4842',
+  700: '#9F3631',
+  800: '#7B2925',
+  900: '#5C211E',
+  950: '#2F100E',
+};
+
+// Legacy alias — primary brand colour.
+export const terracotta = coral;
+
+export const ink = {
+  50: '#EDEBF5',
+  100: '#CDC6E5',
+  200: '#9F94CC',
+  300: '#6E60AD',
+  400: '#463988',
+  500: '#2A1F6E',
+  600: '#1F1660',
+  700: '#190F54',
+  800: '#150A4D',
+  900: '#120849',
+  950: '#0A042E',
+};
+
+export const jade = {
+  50: '#EFF6F2',
+  100: '#DCEBE2',
+  200: '#BBD6C7',
+  300: '#92BBA6',
+  400: '#699D85',
+  500: '#4A7A65',
+  600: '#3A6250',
+  700: '#2F4F41',
+  800: '#284036',
+  900: '#22352D',
+  950: '#101D19',
+};
+
+export const sand = {
+  50: '#FCFAF6',
+  100: '#FAF6F0',
+  200: '#F4EDE3',
+  300: '#EADFCC',
+  400: '#D8C5A7',
+  500: '#B59E7D',
+  600: '#8E795C',
+  700: '#6F5D45',
+  800: '#534434',
+  900: '#3A2F25',
+  950: '#1F1611',
+};
+
+// ──────────────────────────────────────────────────────────────────────────
+// LIGHT THEME — unchanged warm Soft Lux paper feel.
+// ──────────────────────────────────────────────────────────────────────────
+export const light = {
+  background: '#FAF6F0',
+  surface: '#F4EDE3',
+  elevated: '#FFFFFF',
+  foreground: '#1F1611',
+  mutedForeground: '#776A5E',
+  subtleForeground: '#A89580',
+  border: '#E5D9C7',
+  hairline: '#EFE7D7',
+  overlay: 'rgba(31, 22, 17, 0.08)',
+};
+
+// ──────────────────────────────────────────────────────────────────────────
+// DARK THEME — HeroUI warm olive-charcoal.
+// ──────────────────────────────────────────────────────────────────────────
+export const dark = {
+  background: '#1b1b18',
+  surface: '#33322e',
+  elevated: '#2a2926',
+  content3: '#3d3c37',
+  content4: '#4a4944',
+  foreground: '#ececec',
+  mutedForeground: '#a3a299',
+  subtleForeground: '#7c7b73',
+  border: '#3a3935',
+  hairline: '#2a2926',
+  divider: '#3a3935',
+  overlay: 'rgba(236, 236, 236, 0.06)',
+};
+
+export const semantic = {
+  success: '#4A7A65',
+  successSoft: '#DCEBE2',
+  warning: '#D89A4A',
+  warningSoft: '#FAEDD8',
+  destructive: '#CA4842',
+  destructiveSoft: '#FCDAD8',
+  info: '#463988',
+  infoSoft: '#CDC6E5',
+};
+
+/**
+ * Flat surface bag for places that still expect the legacy `colors.*` API.
+ * Mirrors the light theme.
+ */
 export const colors = {
-  primary: '#1c2670',
-  secondary: '#e02020',
-  warning: '#fbc02d',
-  success: '#95D5B2',
-  error: '#e40744',
+  primary: coral[500],
+  primaryDark: coral[700],
+  secondary: ink[900],
+  secondaryDark: ink[950],
+  warning: semantic.warning,
+  success: semantic.success,
+  error: semantic.destructive,
+  destructive: semantic.destructive,
   white: '#FFFFFF',
-  shadow: '#f4f1ff',
+  black: '#000000',
 
-  background: '#ffffff',
-  foreground: '#0e0e11',
-  border: '#e4e4e7',
-  input: '#d4d4d8',
-  card: '#ffffff',
-  text: '#0e0e11',
-  textSecondary: '#2c313a',
-  placeholder: '#9E9E9E',
+  background: light.background,
+  surface: light.surface,
+  elevated: light.elevated,
+  foreground: light.foreground,
+  mutedForeground: light.mutedForeground,
+  border: light.border,
+  hairline: light.hairline,
 
-  gray: {
-    50: '#FAFAFA',
-    100: '#F5F5F5',
-    200: '#EEEEEE',
-    300: '#E0E0E0',
-    400: '#BDBDBD',
-    500: '#9E9E9E',
-    600: '#757575',
-    700: '#616161',
-    800: '#424242',
-    900: '#212121',
-  },
+  // Legacy aliases kept for migration ergonomics.
+  card: light.elevated,
+  text: light.foreground,
+  textSecondary: light.mutedForeground,
+  placeholder: light.subtleForeground,
+  input: light.border,
+  shadow: 'rgba(31, 22, 17, 0.04)',
+
+  gray: sand,
+
+  light,
+  dark,
+  coral,
+  terracotta: coral,
+  ink,
+  jade,
+  sand,
+  semantic,
 };
 
-export const primary = {
-  '50': '#ecf4ff',
-  '100': '#dceaff',
-  '200': '#c0d8ff',
-  '300': '#99bcff',
-  '400': '#7195ff',
-  '500': '#506fff',
-  '600': '#3145fa',
-  '700': '#2534dd',
-  '800': '#212fb2',
-  '900': '#1c2670',
-  '950': '#151b51',
-};
-
-export const secondary = {
-  50: '#fefbec',
-  100: '#fcf1c9',
-  200: '#fae28d',
-  300: '#f8d364',
-  400: '#f5b92a',
-  500: '#ef9911',
-  600: '#d3740c',
-  700: '#af510e',
-  800: '#8e3f12',
-  900: '#753412',
-  950: '#431a05',
-};
+export const primary = coral;
+export const secondary = ink;
 
 export const getTransactionColor = (type: string) => {
   switch (type) {
@@ -64,26 +162,26 @@ export const getTransactionColor = (type: string) => {
     case 'transfer_in':
     case 'refund':
     case 'top_up':
-      return 'bg-green-500'; // Money coming in
+      return 'bg-jade-500';
     case 'withdrawal':
     case 'transfer_out':
     case 'payment':
     case 'fees':
-      return 'bg-red-500'; // Money going out
+      return 'bg-primary-500';
     default:
-      return 'bg-primary';
+      return 'bg-sand-500';
   }
 };
 
 export const getStatusColor = (status: string) => {
   switch (status) {
     case 'completed':
-      return 'text-green-600 bg-green-50 rounded-md';
+      return 'text-jade-700 bg-jade-100';
     case 'pending':
-      return 'text-yellow-600 bg-yellow-50 rounded-md';
+      return 'text-amber-700 bg-amber-100';
     case 'failed':
-      return 'text-red-600 bg-red-50 rounded-md';
+      return 'text-destructive bg-primary-100';
     default:
-      return 'text-primary bg-slate-50 rounded-md';
+      return 'text-sand-700 bg-sand-100';
   }
 };

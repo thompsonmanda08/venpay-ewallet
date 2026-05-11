@@ -1,80 +1,90 @@
-import {
-  StyleSheet,
-  Text,
-  View,
-  FlatList,
-  TouchableOpacity,
-} from 'react-native';
+import { Delete } from 'lucide-react-native';
 import React, { Dispatch } from 'react';
-import { Feather } from '@expo/vector-icons';
+import { FlatList, Pressable, Text, View } from 'react-native';
 
-const DialpadKeypad = ({
-  dialPadContent,
-  pinLength,
-  code,
-  setCode,
-  navigation,
-  dialPadSize,
-  dialPadTextSize,
-  onComplete,
-}: {
+import { useTheme } from '@/components/providers/theme-provider';
+
+interface DialpadKeypadProps {
   dialPadContent: (number | string)[];
   pinLength: number;
   code: number[];
   setCode: Dispatch<React.SetStateAction<number[]>>;
-  navigation: any;
+  navigation?: any;
   dialPadSize: number;
   dialPadTextSize: number;
   onComplete: (code: number[]) => void;
+}
+
+const DialpadKeypad: React.FC<DialpadKeypadProps> = ({
+  dialPadContent,
+  pinLength,
+  code,
+  setCode,
+  dialPadSize,
+  dialPadTextSize,
+  onComplete,
 }) => {
+  const { palette } = useTheme();
+
   return (
     <FlatList
       data={dialPadContent}
-      numColumns={3} // set number of columns
+      numColumns={3}
+      scrollEnabled={false}
       keyExtractor={(_, index) => index.toString()}
+      contentContainerStyle={{ alignItems: 'center' }}
+      columnWrapperStyle={{ gap: 14 }}
+      ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
       renderItem={({ item }) => {
+        const isEmpty = item === '';
+        const isDelete = item === 'X';
         return (
-          <TouchableOpacity
-            disabled={item === ''} // make the empty space on the dialpad content unclickable
+          <Pressable
+            disabled={isEmpty}
             onPress={() => {
-              if (item === 'X') {
+              if (isDelete) {
                 setCode((prev) => prev.slice(0, -1));
-              } else {
-                setCode((prev: number[]) => {
-                  const newCode = [...prev, Number(item)];
-
-                  // Only call onComplete when we reach the pin length
-                  if (newCode.length === pinLength) {
-                    // Use setTimeout to ensure state update happens first
-                    setTimeout(() => onComplete(newCode), 10);
-                  }
-
-                  return newCode;
-                });
+                return;
               }
+              setCode((prev) => {
+                const next = [...prev, Number(item)];
+                if (next.length === pinLength) {
+                  setTimeout(() => onComplete(next), 10);
+                }
+                return next;
+              });
             }}
+            style={({ pressed }) => ({
+              width: dialPadSize,
+              height: dialPadSize,
+              borderRadius: dialPadSize / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: isEmpty
+                ? 'transparent'
+                : pressed
+                  ? palette.surface
+                  : palette.elevated,
+              borderWidth: isEmpty ? 0 : 1,
+              borderColor: palette.border,
+              opacity: isEmpty ? 0 : 1,
+            })}
           >
-            <View
-              style={[
-                {
-                  backgroundColor: item === '' ? 'transparent' : '#fff',
-                  width: dialPadSize,
-                  height: dialPadSize,
-                },
-                styles.dialPadContainer,
-              ]}
-            >
-              {item === 'X' ? (
-                <Feather name="delete" size={dialPadTextSize} color="#3F1D38" />
-              ) : (
-                <Text
-                  style={[{ fontSize: dialPadTextSize }, styles.dialPadText]}
-                >
-                  {item}
-                </Text>
-              )}
-            </View>
-          </TouchableOpacity>
+            {isDelete ? (
+              <Delete size={dialPadTextSize * 0.7} color={palette.foreground} />
+            ) : (
+              <Text
+                style={{
+                  fontFamily: 'Fraunces_500Medium',
+                  fontSize: dialPadTextSize,
+                  color: palette.foreground,
+                  letterSpacing: -1,
+                }}
+              >
+                {item}
+              </Text>
+            )}
+          </Pressable>
         );
       }}
     />
@@ -82,17 +92,3 @@ const DialpadKeypad = ({
 };
 
 export default DialpadKeypad;
-
-const styles = StyleSheet.create({
-  dialPadContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    margin: 10,
-    borderRadius: 50,
-    borderColor: 'transparent',
-  },
-  dialPadText: {
-    color: '#3F1D38',
-    fontFamily: 'WorkSans_400Regular',
-  },
-});

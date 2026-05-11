@@ -1,38 +1,29 @@
 import { X } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Text,
-  View,
-  Modal,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
-  Platform,
-  KeyboardAvoidingView,
+  Dimensions,
   Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  Text,
+  TouchableWithoutFeedback,
+  View,
 } from 'react-native';
 
-import { colors } from '@/constants/colors';
-import { z } from 'zod';
-import DialpadPin from './DialPadPin';
-import DialpadKeypad from './DialPadKeypad';
-import { useNavigation } from '@react-navigation/native';
-
-import { StyleSheet, Dimensions } from 'react-native';
+import DialpadKeypad from '@/components/DialPadKeypad';
+import DialpadPin from '@/components/DialPadPin';
+import { useTheme } from '@/components/providers/theme-provider';
+import { Eyebrow } from '@/components/ui/typography';
 import { MAX_PIN_LENGTH } from '@/constants';
 
-const transferSchema = z.object({
-  recipient: z.string().min(1, 'Recipient is required'),
-  amount: z
-    .string()
-    .min(1, 'Amount is required')
-    .refine(
-      (val) => !isNaN(Number(val)) && Number(val) > 0,
-      'Amount must be greater than 0',
-    ),
-  // description: z.string().min(1, 'Description is required'),
-});
-
-type TransferFormData = z.infer<typeof transferSchema>;
+const { width } = Dimensions.get('window');
+const dialPadContent = [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, 'X'];
+const dialPadSize = Math.min(width * 0.2, 76);
+const dialPadTextSize = dialPadSize * 0.42;
+const pinLength = MAX_PIN_LENGTH;
+const pinDotSize = 14;
 
 interface PINModalProps {
   visible: boolean;
@@ -40,25 +31,17 @@ interface PINModalProps {
   updateConfirmPIN?: (data: any) => void;
 }
 
-const { width, height } = Dimensions.get('window');
-
-const dialPadContent = [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, 'X'];
-
-const dialPadSize = width * 0.2;
-const dialPadTextSize = dialPadSize * 0.4;
-
-const pinLength = MAX_PIN_LENGTH;
-const pinContainerSize = width / 2;
-const pinSize = pinContainerSize / pinLength;
-
 export const PINModal: React.FC<PINModalProps> = ({
   visible,
   onClose,
-  // initialValues,
   updateConfirmPIN,
 }) => {
-  const navigation = useNavigation();
+  const { palette } = useTheme();
   const [code, setCode] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (!visible) setCode([]);
+  }, [visible]);
 
   return (
     <Modal
@@ -68,60 +51,69 @@ export const PINModal: React.FC<PINModalProps> = ({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
-        enabled
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 36} // Adjust as needed
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <View className="flex-1 bg-foreground/5 dark:bg-dark-background/80 backdrop-blur-sm justify-end">
+          <View
+            className="flex-1 justify-end"
+            style={{ backgroundColor: 'rgba(31, 22, 17, 0.45)' }}
+          >
             <View
+              className="rounded-t-[36px] border-t border-border bg-background dark:border-dark-border dark:bg-dark-background"
               style={{
-                // backgroundColor: colors.card,
-                // borderTopLeftRadius: 20,
-                // borderTopRightRadius: 20,
                 paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-                maxHeight: '100%',
               }}
-              className={
-                'w-full rounded-t-3xl absolute bottom-0 bg-card dark:bg-dark-card'
-              }
             >
-              <View className="py-6 relative border-b border-border dark:border-dark-border">
-                <Text className="text-lg font-semibold text-foreground dark:text-dark-foreground px-4 text-center">
-                  Authorization
-                </Text>
-                <TouchableOpacity
-                  className="absolute right-4 top-4 p-2"
-                  onPress={() => {
-                    setCode([]);
-                    onClose();
-                  }}
-                >
-                  <X size={20} color={colors.textSecondary} />
-                </TouchableOpacity>
+              <View className="items-center pt-3">
+                <View className="h-1 w-12 rounded-full bg-hairline dark:bg-dark-hairline" />
               </View>
-              <View style={styles.textContainer}>
-                <Text style={styles.pinText}>Enter PIN</Text>
-                <Text style={styles.pinSubText}>
-                  Enter your secure 5-digit PIN
-                </Text>
+
+              <View className="px-6 pt-6">
+                <View className="flex-row items-start justify-between">
+                  <View className="flex-1">
+                    <Eyebrow>Authorisation</Eyebrow>
+                    <Text
+                      style={{
+                        fontFamily: 'Fraunces_500Medium',
+                        letterSpacing: -0.8,
+                      }}
+                      className="mt-1 text-3xl text-foreground dark:text-dark-foreground"
+                    >
+                      Enter your PIN.
+                    </Text>
+                    <Text className="mt-2 text-sm text-muted-foreground dark:text-dark-muted-foreground">
+                      Your 5-digit PIN authorises this payment.
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      setCode([]);
+                      onClose();
+                    }}
+                    className="h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated"
+                  >
+                    <X size={16} color={palette.foreground} />
+                  </Pressable>
+                </View>
+              </View>
+
+              <View className="mt-8 items-center px-6">
                 <DialpadPin
                   pinLength={pinLength}
-                  pinSize={pinSize}
+                  pinSize={pinDotSize}
                   code={code}
                   dialPadContent={dialPadContent}
                 />
+              </View>
 
+              <View className="mt-8 px-6 pb-2">
                 <DialpadKeypad
-                  onComplete={(code) => {
-
-                    
+                  onComplete={(c) => {
                     updateConfirmPIN?.({
-                      pin: code.join(''),
+                      pin: c.join(''),
                       isConfirmed: true,
                     });
-                    
                     setCode([]);
                     onClose();
                   }}
@@ -131,7 +123,6 @@ export const PINModal: React.FC<PINModalProps> = ({
                   code={code}
                   dialPadSize={dialPadSize}
                   dialPadTextSize={dialPadTextSize}
-                  navigation={navigation}
                 />
               </View>
             </View>
@@ -141,43 +132,3 @@ export const PINModal: React.FC<PINModalProps> = ({
     </Modal>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FAF0E6',
-  },
-  textContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 40,
-    position: 'relative',
-  },
-  pinText: {
-    fontSize: 30,
-    fontWeight: 'medium',
-    color: '#5E454B',
-    fontFamily: 'WorkSans_300Light',
-  },
-  pinSubText: {
-    fontSize: 18,
-    fontWeight: 'medium',
-    color: '#5E454B',
-    fontFamily: 'WorkSans_500Medium',
-    marginVertical: 30,
-  },
-  dialPadContainer: {
-    width: dialPadSize,
-    height: dialPadSize,
-    justifyContent: 'center',
-    alignItems: 'center',
-    margin: 10,
-    borderRadius: 50,
-    borderColor: 'transparent',
-  },
-  dialPadText: {
-    color: '#3F1D38',
-    fontSize: dialPadTextSize,
-    fontFamily: 'WorkSans_400Regular',
-  },
-});

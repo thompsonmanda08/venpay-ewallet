@@ -1,51 +1,34 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter, Link, Redirect } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react-native';
+import React, { useRef, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
-  ArrowLeft,
-  Mail,
-  Lock,
-  User,
-  Eye,
-  EyeOff,
-  Smartphone,
-} from 'lucide-react-native';
-import { useState, useRef } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import {
-  View,
-  Text,
-  TouchableOpacity,
+  Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
-  Alert,
+  Text,
   TextInput,
+  View,
 } from 'react-native';
 import { z } from 'zod';
 
-import { registerNewUser } from '../../services/biller-services';
-
+import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { EXISTING_USER, PHONE_NUMBER_PATTERN } from '@/constants';
+import { notify } from '@/components/ui/toast-container';
+import { Eyebrow } from '@/components/ui/typography';
+import { registerNewUser } from '@/services/auth-services';
 import { useAuthStore } from '@/stores/authStore';
-import { notify } from '../ui/toast-container';
-import { primary } from '@/constants/colors';
+import { cn } from '@/lib/utils';
 import { User as UserType } from '@/types';
 
 const registerSchema = z
   .object({
     first_name: z.string().min(3, 'Name must be at least 3 characters'),
     last_name: z.string().min(3, 'Name must be at least 3 characters'),
-    // phone: z
-    //   .string()
-    //   .min(10, 'Phone Number must be at least 10 characters')
-    //   .regex(
-    //     PHONE_NUMBER_PATTERN,
-    //     'Zambian Phone Number must be numeric and valid',
-    //   )
-    //   .nonempty('Please enter a valid Phone Number'),
     email: z.string().email('Please enter a valid email'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     confirmPassword: z
@@ -59,19 +42,19 @@ const registerSchema = z
 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
-export default function RegisterForm({
-  handleTabChange,
-}: {
+interface RegisterFormProps {
   handleTabChange: (tab: 'login' | 'register') => void;
-}) {
+}
+
+export default function RegisterForm({ handleTabChange }: RegisterFormProps) {
+  const router = useRouter();
+  const { palette } = useTheme();
   const [currentStep, setCurrentStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
 
-  const first_nameRef = useRef<TextInput>(null);
-  const last_nameRef = useRef<TextInput>(null);
+  const lastNameRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const confirmPasswordRef = useRef<TextInput>(null);
@@ -102,12 +85,11 @@ export default function RegisterForm({
 
     if (response?.success) {
       notify({
-        title: 'Account Created!',
-        message: 'Logging you in right now',
+        title: 'Account created',
+        message: 'Signing you in.',
         duration: 2000,
         type: 'success',
       });
-
       if (response?.data?.accessToken) {
         useAuthStore.setState({
           isAuthenticated: true,
@@ -115,13 +97,11 @@ export default function RegisterForm({
         });
         router.replace('/(tabs)');
       } else {
-        Alert.alert('Login', 'Login with your credentials now', [
+        Alert.alert('Sign in', 'Use your credentials to sign in.', [
           {
             text: 'OK',
             style: 'cancel',
-            onPress: () => {
-              handleTabChange('login');
-            },
+            onPress: () => handleTabChange('login'),
           },
         ]);
       }
@@ -130,222 +110,247 @@ export default function RegisterForm({
     }
 
     notify({
-      title: 'Registration Failed',
+      title: 'Registration failed',
       message: response?.message || 'Please try again',
       type: 'error',
     });
     setIsLoading(false);
   };
 
-  const handleNext = async (fieldsToValidate: (keyof RegisterFormData)[]) => {
-    const isValid = await trigger(fieldsToValidate);
-    if (isValid) {
-      setCurrentStep((prev) => prev + 1);
-    }
+  const handleNext = async (fields: (keyof RegisterFormData)[]) => {
+    if (await trigger(fields)) setCurrentStep((prev) => prev + 1);
   };
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={{ flex: 1 }}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
     >
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <View className="space-y-5 px-6 pb-24">
-          {/* Step 1: First and Last Name */}
-          {currentStep === 1 && (
-            <View>
-              <Controller
-                control={control}
-                name="first_name"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={first_nameRef}
-                    label="First Name"
-                    placeholder="Enter your first name"
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    value={value}
-                    error={errors.first_name?.message}
-                    autoCapitalize="words"
-                    leftIcon={<User size={20} color={primary[400]} />}
-                    returnKeyType="next"
-                    onSubmitEditing={() => last_nameRef.current?.focus()}
-                  />
+        <View className="mb-5 flex-row items-center justify-between">
+          <View>
+            <Eyebrow>Step {currentStep} of 3</Eyebrow>
+            <Text
+              style={{ fontFamily: 'Fraunces_500Medium', letterSpacing: -0.8 }}
+              className="mt-1 text-2xl text-foreground dark:text-dark-foreground"
+            >
+              {currentStep === 1
+                ? 'Your name.'
+                : currentStep === 2
+                  ? 'Your email.'
+                  : 'A password.'}
+            </Text>
+          </View>
+          <View className="flex-row items-center gap-1.5">
+            {[1, 2, 3].map((s) => (
+              <View
+                key={s}
+                className={cn(
+                  'h-1.5 rounded-full',
+                  s <= currentStep
+                    ? 'w-6 bg-foreground dark:bg-dark-foreground'
+                    : 'w-1.5 bg-hairline dark:bg-dark-hairline',
                 )}
               />
-              <Controller
-                control={control}
-                name="last_name"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={last_nameRef}
-                    label="Last Name"
-                    placeholder="Enter your last name"
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    value={value}
-                    error={errors.last_name?.message}
-                    autoCapitalize="words"
-                    leftIcon={<User size={20} color={primary[400]} />}
-                    returnKeyType="next"
-                    onSubmitEditing={() =>
-                      handleNext(['first_name', 'last_name'])
-                    }
-                  />
-                )}
-              />
+            ))}
+          </View>
+        </View>
+
+        {currentStep === 1 ? (
+          <View>
+            <Controller
+              control={control}
+              name="first_name"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  label="First name"
+                  placeholder="Mwila"
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  value={value}
+                  error={errors.first_name?.message}
+                  autoCapitalize="words"
+                  leftIcon={<User size={18} color={palette.mutedForeground} />}
+                  returnKeyType="next"
+                  onSubmitEditing={() => lastNameRef.current?.focus()}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="last_name"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  ref={lastNameRef}
+                  label="Last name"
+                  placeholder="Banda"
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  value={value}
+                  error={errors.last_name?.message}
+                  autoCapitalize="words"
+                  leftIcon={<User size={18} color={palette.mutedForeground} />}
+                  returnKeyType="next"
+                  onSubmitEditing={() =>
+                    handleNext(['first_name', 'last_name'])
+                  }
+                />
+              )}
+            />
+            <Button
+              variant="primary"
+              size="lg"
+              className="mt-3"
+              onPress={() => handleNext(['first_name', 'last_name'])}
+            >
+              Continue
+            </Button>
+          </View>
+        ) : null}
+
+        {currentStep === 2 ? (
+          <View>
+            <Controller
+              control={control}
+              name="email"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  ref={emailRef}
+                  label="Email"
+                  placeholder="you@example.com"
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  value={value}
+                  error={errors.email?.message}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  leftIcon={<Mail size={18} color={palette.mutedForeground} />}
+                  returnKeyType="next"
+                  onSubmitEditing={() => handleNext(['email'])}
+                />
+              )}
+            />
+            <View className="mt-3 flex-row gap-3">
               <Button
-                onPress={() => handleNext(['first_name', 'last_name'])}
-                variant="default"
-                className="mt-3"
+                variant="outline"
+                className="flex-1"
+                onPress={() => setCurrentStep(1)}
               >
-                Next
+                Back
+              </Button>
+              <Button
+                variant="primary"
+                className="flex-1"
+                onPress={() => handleNext(['email'])}
+              >
+                Continue
               </Button>
             </View>
-          )}
-
-          {/* Step 2: Email Address (Placeholder) */}
-          {currentStep === 2 && (
-            <View>
-              <Controller
-                control={control}
-                name="email"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={emailRef}
-                    label="Email Address"
-                    placeholder="Enter your email address"
-                    autoComplete="off" // Disables autocomplete/autofill
-                    importantForAutofill="no" // For Android specifically
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    value={value}
-                    error={errors.email?.message}
-                    autoCapitalize="none"
-                    leftIcon={<Mail size={20} color={primary[400]} />}
-                    returnKeyType="next"
-                    onSubmitEditing={() => handleNext(['email'])}
-                  />
-                )}
-              />
-              <View className="flex-row justify-between mt-3">
-                <Button
-                  onPress={() => setCurrentStep(1)}
-                  variant="outline"
-                  className="flex-1 mr-2"
-                >
-                  Previous
-                </Button>
-                <Button
-                  onPress={() => handleNext(['email'])}
-                  variant="default"
-                  className="flex-1 ml-2"
-                >
-                  Next
-                </Button>
-              </View>
-            </View>
-          )}
-
-          {/* Step 3: Passwords (Placeholder) */}
-          {currentStep === 3 && (
-            <View>
-              <Controller
-                control={control}
-                name="password"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={passwordRef}
-                    label="Password"
-                    placeholder="Create a password"
-                    onChangeText={onChange}
-                    autoComplete="off" // Disables autocomplete/autofill
-                    importantForAutofill="no" // For Android specifically
-                    onBlur={onBlur}
-                    value={value}
-                    error={errors.password?.message}
-                    secureTextEntry={!showPassword}
-                    leftIcon={<Lock size={20} color={primary[400]} />}
-                    rightIcon={
-                      <TouchableOpacity
-                        onPress={() => setShowPassword(!showPassword)}
-                      >
-                        {showPassword ? (
-                          <EyeOff size={20} color={primary[400]} />
-                        ) : (
-                          <Eye size={20} color={primary[400]} />
-                        )}
-                      </TouchableOpacity>
-                    }
-                    returnKeyType="next"
-                    onSubmitEditing={() => confirmPasswordRef.current?.focus()}
-                  />
-                )}
-              />
-              <Controller
-                control={control}
-                name="confirmPassword"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={confirmPasswordRef}
-                    label="Confirm Password"
-                    placeholder="Confirm your password"
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    value={value}
-                    error={errors.confirmPassword?.message}
-                    secureTextEntry={!showConfirmPassword}
-                    leftIcon={<Lock size={20} color={primary[400]} />}
-                    rightIcon={
-                      <TouchableOpacity
-                        onPress={() =>
-                          setShowConfirmPassword(!showConfirmPassword)
-                        }
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff size={20} color={primary[400]} />
-                        ) : (
-                          <Eye size={20} color={primary[400]} />
-                        )}
-                      </TouchableOpacity>
-                    }
-                    returnKeyType="done"
-                    onSubmitEditing={handleSubmit(onSubmit)}
-                  />
-                )}
-              />
-              <View className="flex-row justify-between mt-3">
-                <Button
-                  onPress={() => setCurrentStep(2)}
-                  variant="outline"
-                  className="flex-1 mr-2"
-                >
-                  Previous
-                </Button>
-                <Button
-                  isLoading={isLoading}
-                  loadingText="Creating Account..."
-                  onPress={handleSubmit(onSubmit)}
-                  variant="default"
-                  className="flex-1 ml-2"
-                >
-                  Create Account
-                </Button>
-              </View>
-            </View>
-          )}
-
-          <View className="my-6 mb-12 flex-row items-center justify-center">
-            <Text className="text-gray-600">Already have an account? </Text>
-
-            <TouchableOpacity onPress={() => handleTabChange('login')}>
-              <Text className="text-primary-600 font-medium">Sign In</Text>
-            </TouchableOpacity>
           </View>
+        ) : null}
+
+        {currentStep === 3 ? (
+          <View>
+            <Controller
+              control={control}
+              name="password"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  ref={passwordRef}
+                  label="Password"
+                  placeholder="Min. 6 characters"
+                  onChangeText={onChange}
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  onBlur={onBlur}
+                  value={value}
+                  error={errors.password?.message}
+                  secureTextEntry={!showPassword}
+                  leftIcon={<Lock size={18} color={palette.mutedForeground} />}
+                  rightIcon={
+                    <Pressable onPress={() => setShowPassword(!showPassword)}>
+                      {showPassword ? (
+                        <EyeOff size={18} color={palette.mutedForeground} />
+                      ) : (
+                        <Eye size={18} color={palette.mutedForeground} />
+                      )}
+                    </Pressable>
+                  }
+                  returnKeyType="next"
+                  onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="confirmPassword"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  ref={confirmPasswordRef}
+                  label="Confirm password"
+                  placeholder="Repeat password"
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  value={value}
+                  error={errors.confirmPassword?.message}
+                  secureTextEntry={!showConfirmPassword}
+                  leftIcon={<Lock size={18} color={palette.mutedForeground} />}
+                  rightIcon={
+                    <Pressable
+                      onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff size={18} color={palette.mutedForeground} />
+                      ) : (
+                        <Eye size={18} color={palette.mutedForeground} />
+                      )}
+                    </Pressable>
+                  }
+                  returnKeyType="done"
+                  onSubmitEditing={handleSubmit(onSubmit)}
+                />
+              )}
+            />
+            <View className="mt-3 flex-row gap-3">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onPress={() => setCurrentStep(2)}
+              >
+                Back
+              </Button>
+              <Button
+                variant="primary"
+                className="flex-1"
+                isLoading={isLoading}
+                loadingText="Creating"
+                onPress={handleSubmit(onSubmit)}
+              >
+                Create account
+              </Button>
+            </View>
+          </View>
+        ) : null}
+
+        <View className="mt-8 flex-row items-center justify-center">
+          <Text className="text-sm text-muted-foreground dark:text-dark-muted-foreground">
+            Already with VenPay?{' '}
+          </Text>
+          <Pressable onPress={() => handleTabChange('login')}>
+            <Text
+              style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+              className="text-sm text-foreground underline dark:text-dark-foreground"
+            >
+              Sign in
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

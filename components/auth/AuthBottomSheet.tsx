@@ -1,27 +1,22 @@
 import { X } from 'lucide-react-native';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  StyleSheet,
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
   Animated,
   Dimensions,
-  Platform,
-  KeyboardAvoidingView,
-  ScrollView,
+  Modal,
   PanResponder,
-  Image,
+  Platform,
+  Pressable,
+  Text,
+  TouchableWithoutFeedback,
+  View,
 } from 'react-native';
 
-import { colors, primary } from '@/constants/colors';
+import { useTheme } from '@/components/providers/theme-provider';
+import { Eyebrow } from '@/components/ui/typography';
+import { cn } from '@/lib/utils';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
-import images from '@/constants/images';
-import { cn } from '@/lib/utils';
-import { useTheme } from '../providers/theme-provider';
 
 interface AuthBottomSheetProps {
   visible: boolean;
@@ -29,57 +24,47 @@ interface AuthBottomSheetProps {
 }
 
 const { width, height: screenHeight } = Dimensions.get('window');
+const sheetHeightPercentage = 0.92;
 
 export const AuthBottomSheet: React.FC<AuthBottomSheetProps> = ({
   visible,
   onClose,
 }) => {
+  const { palette } = useTheme();
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   const slideAnim = useRef(new Animated.Value(0)).current;
   const sheetAnim = useRef(new Animated.Value(screenHeight)).current;
-  const sheetHeightPercentage = 0.91;
 
   useEffect(() => {
-    if (visible) {
-      Animated.timing(sheetAnim, {
-        toValue: screenHeight * (1 - sheetHeightPercentage),
-        duration: 300,
-        useNativeDriver: false,
-      }).start();
-    } else {
-      Animated.timing(sheetAnim, {
-        toValue: screenHeight,
-        duration: 300,
-        useNativeDriver: false,
-      }).start();
-    }
-  }, [visible, screenHeight, sheetHeightPercentage]);
+    Animated.timing(sheetAnim, {
+      toValue: visible ? screenHeight * (1 - sheetHeightPercentage) : screenHeight,
+      duration: 300,
+      useNativeDriver: false,
+    }).start();
+  }, [visible]);
 
   useEffect(() => {
     Animated.timing(slideAnim, {
       toValue: activeTab === 'login' ? 0 : width,
-      duration: 300,
+      duration: 280,
       useNativeDriver: true,
     }).start();
   }, [activeTab]);
 
-  const handleTabChange = (tab: 'login' | 'register') => {
-    setActiveTab(tab);
-  };
+  const handleTabChange = (tab: 'login' | 'register') => setActiveTab(tab);
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onPanResponderMove: (_, gestureState) => {
-        if (gestureState.dy > 0) {
+      onPanResponderMove: (_, g) => {
+        if (g.dy > 0) {
           sheetAnim.setValue(
-            screenHeight * (1 - sheetHeightPercentage) + gestureState.dy,
+            screenHeight * (1 - sheetHeightPercentage) + g.dy,
           );
         }
       },
-      onPanResponderRelease: (_, gestureState) => {
-        const { dy, vy } = gestureState;
-        if (dy > screenHeight * sheetHeightPercentage * 0.4 || vy > 0.5) {
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > screenHeight * sheetHeightPercentage * 0.4 || g.vy > 0.5) {
           onClose();
         } else {
           Animated.spring(sheetAnim, {
@@ -91,247 +76,120 @@ export const AuthBottomSheet: React.FC<AuthBottomSheetProps> = ({
     }),
   ).current;
 
-  const { theme } = useTheme();
-
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>
-        <View className="flex-1 bg-foreground/5 dark:bg-dark-background/80 backdrop-blur-sm justify-end">
+        <View
+          className="flex-1 justify-end"
+          style={{ backgroundColor: 'rgba(31, 22, 17, 0.45)' }}
+        >
           <TouchableWithoutFeedback>
             <Animated.View
               style={[
                 {
-                  // backgroundColor: colors.card,
-                  // borderTopLeftRadius: 24,
-                  // borderTopRightRadius: 24,
                   paddingBottom: Platform.OS === 'ios' ? 60 : 40,
-                  // width: '100%',
-                  // position: 'absolute',
-                  // bottom: 0,
+                  transform: [{ translateY: sheetAnim }],
+                  height: `${sheetHeightPercentage * 100}%`,
                 },
-                { transform: [{ translateY: sheetAnim }] },
-                { height: `${sheetHeightPercentage * 100}%` },
               ]}
-              className={
-                'w-full rounded-t-3xl absolute bottom-0 bg-card dark:bg-dark-card'
-              }
+              className="absolute bottom-0 w-full rounded-t-[36px] border-t border-border bg-background dark:border-dark-border dark:bg-dark-background"
             >
               <View
-                // style={{
-                //   alignItems: 'center',
-                //   paddingVertical: 12,
-                //   borderBottomWidth: 1,
-                //   borderBottomColor: colors.border,
-                //   position: 'relative',
-                // }}
-                className="py-6 relative border-b border-border dark:border-dark-border"
+                className="items-center pt-3"
                 {...panResponder.panHandlers}
               >
-                <View
-                  style={{
-                    width: 60,
-                    height: 5,
-                    borderRadius: 3,
-                    backgroundColor: colors.border,
-                    position: 'absolute',
-                    left: '43%',
-                    top: 12,
-                  }}
-                  className="w-14 h-1 rounded-full bg-border/50 absolute left-1/3 top-3"
-                />
-                <TouchableOpacity
-                  // style={styles.closeButton}
+                <View className="h-1 w-12 rounded-full bg-hairline dark:bg-dark-hairline" />
+              </View>
+
+              <View className="flex-row items-start justify-between px-6 pt-5">
+                <View className="flex-1">
+                  <Eyebrow>VenPay · Welcome</Eyebrow>
+                  <Text
+                    style={{
+                      fontFamily: 'Fraunces_500Medium',
+                      letterSpacing: -0.8,
+                    }}
+                    className="mt-1 text-3xl text-foreground dark:text-dark-foreground"
+                  >
+                    Continue.
+                  </Text>
+                </View>
+                <Pressable
                   onPress={onClose}
-                  className="bg-primary/15 p-2 absolute top-1 right-2 rounded-full"
+                  className="h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated"
                 >
-                  <X size={20} color={primary[300]} />
-                </TouchableOpacity>
+                  <X size={16} color={palette.foreground} />
+                </Pressable>
               </View>
 
-              {/* <View className="flex-row items-center gap-2 px-8">
-                <Image
-                  source={images.logoIcon}
-                  className="w-10 aspect-square"
-                  resizeMode="contain"
-                />
-                <Text style={styles.title}>Welcome to zampost-wallet</Text>
+              <View className="mx-6 mt-5 flex-row rounded-full border border-border bg-surface p-1 dark:border-dark-border dark:bg-dark-surface">
+                {(['login', 'register'] as const).map((tab) => {
+                  const active = activeTab === tab;
+                  return (
+                    <Pressable
+                      key={tab}
+                      onPress={() => handleTabChange(tab)}
+                      className={cn(
+                        'flex-1 items-center justify-center rounded-full py-2.5',
+                        active
+                          ? 'bg-foreground dark:bg-dark-foreground'
+                          : '',
+                      )}
+                    >
+                      <Text
+                        style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+                        className={cn(
+                          'text-sm',
+                          active
+                            ? 'text-background dark:text-dark-background'
+                            : 'text-foreground/70 dark:text-dark-foreground/70',
+                        )}
+                      >
+                        {tab === 'login' ? 'Sign in' : 'Create account'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
 
-              <View style={styles.tabContainer}>
-                <TouchableOpacity
-                  style={[
-                    styles.tabButton,
-                    activeTab === 'login' && styles.activeTabButton,
-                  ]}
-                  onPress={() => handleTabChange('login')}
-                >
-                  <Text
-                    style={[
-                      styles.tabText,
-                      activeTab === 'login' && styles.activeTabText,
-                    ]}
-                  >
-                    Login
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.tabButton,
-                    activeTab === 'register' && styles.activeTabButton,
-                  ]}
-                  onPress={() => handleTabChange('register')}
-                >
-                  <Text
-                    style={[
-                      styles.tabText,
-                      activeTab === 'register' && styles.activeTabText,
-                    ]}
-                  >
-                    Register
-                  </Text>
-                </TouchableOpacity>
-              </View> */}
-              <View className="flex-row items-center gap-2 px-4">
-                <Image
-                  source={images.logoIcon}
-                  className="w-10 aspect-square"
-                  resizeMode="contain"
-                />
-                <Text
-                  // style={styles.title}
-                  className="text-2xl font-bold my-4 text-foreground dark:text-dark-foreground px- ml-2"
-                >
-                  Welcome to zampost-wallet
-                </Text>
-              </View>
-
-              <View
-                // style={{
-                //   flexDirection: 'row',
-                //   marginHorizontal: 24,
-                //   marginBottom: 24,
-                //   borderRadius: 10,
-                //   backgroundColor: primary[50],
-                //   padding: 4,
-                // }}
-                className="flex-row mx-4 mb-4  rounded-2xl bg-primary-50 p-2 h-16"
-              >
-                <TouchableOpacity
-                  // style={[
-                  //   {
-                  //     flex: 1,
-                  //     paddingVertical: 12,
-                  //     alignItems: 'center',
-                  //     borderRadius: 12,
-                  //   },
-                  //   activeTab === 'login' && styles.activeTabButton,
-                  // ]}
-                  className={cn(
-                    'flex-1 items-center justify-center rounded-xl',
-                    {
-                      'bg-primary': activeTab === 'login',
-                    },
-                  )}
-                  onPress={() => handleTabChange('login')}
-                >
-                  <Text
-                    // style={[
-                    //   {
-                    //     fontSize: 16,
-                    //     fontWeight: '600',
-                    //     color: primary[700],
-                    //   },
-                    //   activeTab === 'login' && styles.activeTabText,
-                    // ]}
-                    className={cn('text-xl font-medium text-primary-700', {
-                      'text-white': activeTab === 'login',
-                    })}
-                  >
-                    Login
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  // style={[
-                  //   styles.tabButton,
-                  //   activeTab === 'register' && styles.activeTabButton,
-                  // ]}
-                  className={cn(
-                    'flex-1 items-center justify-center rounded-xl',
-                    {
-                      'bg-primary': activeTab === 'register',
-                    },
-                  )}
-                  onPress={() => handleTabChange('register')}
-                >
-                  <Text
-                    // style={[
-                    //   styles.tabText,
-                    //   activeTab === 'register' && styles.activeTabText,
-                    // ]}
-                    className={cn('text-xl font-medium text-primary-700', {
-                      'text-white': activeTab === 'register',
-                    })}
-                  >
-                    Register
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              <View
-                style={{
-                  position: 'relative',
-                  overflow: 'hidden',
-                  flex: 1,
-                  paddingBottom: 32,
-                }}
-              >
+              <View className="flex-1 overflow-hidden">
                 <Animated.View
-                  style={[
-                    {
-                      position: 'absolute',
-                      width: '100%',
-                      height: '100%',
-                    },
-                    {
-                      transform: [
-                        {
-                          translateX: slideAnim.interpolate({
-                            inputRange: [0, width],
-                            outputRange: [0, -width],
-                          }),
-                        },
-                      ],
-                    },
-                  ]}
+                  style={{
+                    position: 'absolute',
+                    width: '100%',
+                    height: '100%',
+                    transform: [
+                      {
+                        translateX: slideAnim.interpolate({
+                          inputRange: [0, width],
+                          outputRange: [0, -width],
+                        }),
+                      },
+                    ],
+                  }}
                 >
-                  <LoginForm handleTabChange={handleTabChange} />
+                  <LoginForm handleTabChange={handleTabChange} onCloseSheet={onClose} />
                 </Animated.View>
 
                 <Animated.View
-                  style={[
-                    {
-                      position: 'absolute',
-                      width: '100%',
-                      height: '100%',
-                    },
-                    {
-                      transform: [
-                        {
-                          translateX: slideAnim.interpolate({
-                            inputRange: [0, width],
-                            outputRange: [width, 0],
-                          }),
-                        },
-                      ],
-                    },
-                  ]}
+                  style={{
+                    position: 'absolute',
+                    width: '100%',
+                    height: '100%',
+                    transform: [
+                      {
+                        translateX: slideAnim.interpolate({
+                          inputRange: [0, width],
+                          outputRange: [width, 0],
+                        }),
+                      },
+                    ],
+                  }}
                 >
                   <RegisterForm handleTabChange={handleTabChange} />
                 </Animated.View>

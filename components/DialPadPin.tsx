@@ -1,20 +1,32 @@
-import { StyleSheet, View } from 'react-native';
 import React from 'react';
-import { colors } from '@/constants/colors';
+import { View } from 'react-native';
 
-const DialpadPin = ({
-  pinLength = 4,
-  pinSize,
-  code,
-  dialPadContent,
-}: {
-  pinLength: number;
-  pinSize: number;
+import { useTheme } from '@/components/providers/theme-provider';
+
+interface DialpadPinProps {
+  pinLength?: number;
+  pinSize?: number;
   code: number[];
   dialPadContent: (number | string)[];
+}
+
+const DialpadPin: React.FC<DialpadPinProps> = ({
+  pinLength = 5,
+  pinSize = 14,
+  code,
+  dialPadContent,
 }) => {
+  const { palette } = useTheme();
+
   return (
-    <View style={styles.dialPadPinContainer}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 14,
+      }}
+    >
       {Array.from({ length: pinLength }).map((_, index) => {
         const item = dialPadContent[index];
         const isSelected =
@@ -26,33 +38,11 @@ const DialpadPin = ({
               width: pinSize,
               height: pinSize,
               borderRadius: pinSize / 2,
-              overflow: 'hidden',
-              margin: 5,
+              borderWidth: 1.5,
+              borderColor: isSelected ? palette.primary : palette.border,
+              backgroundColor: isSelected ? palette.primary : 'transparent',
             }}
-          >
-            <View
-              style={[
-                {
-                  borderRadius: pinSize / 2,
-                  borderColor: !isSelected ? colors.gray[200] : colors.primary,
-                },
-                styles.pinContentContainer,
-              ]}
-            >
-              {isSelected && (
-                <View
-                  style={[
-                    {
-                      width: pinSize * 0.5,
-                      height: pinSize * 0.5,
-                      borderRadius: pinSize * 0.35,
-                    },
-                    styles.pinContent,
-                  ]}
-                />
-              )}
-            </View>
-          </View>
+          />
         );
       })}
     </View>
@@ -60,21 +50,3 @@ const DialpadPin = ({
 };
 
 export default DialpadPin;
-
-const styles = StyleSheet.create({
-  dialPadPinContainer: {
-    flexDirection: 'row',
-    marginBottom: 30,
-    alignItems: 'flex-end',
-  },
-  pinContentContainer: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pinContent: {
-    backgroundColor: '#5E454B',
-  },
-});

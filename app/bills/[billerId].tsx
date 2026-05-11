@@ -1,31 +1,30 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  Image,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Info } from 'lucide-react-native';
-import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { router, useLocalSearchParams } from 'expo-router';
+import { AlertTriangle, Zap } from 'lucide-react-native';
+import React, { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { Alert, Image, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
-import { colors, primary } from '@/constants/colors';
-import { Input } from '@/components/ui/input';
+
+import AppBar from '@/components/ui/appbar';
+import { AlertBox } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
-// import { usePayBill } from '@/services/biller-services';
-import { useBillers } from '@/services/biller-services';
 import { Card } from '@/components/ui/card';
-import { usePayBills } from '@/services/transaction-services';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { Eyebrow, Money } from '@/components/ui/typography';
+import { useTheme } from '@/components/providers/theme-provider';
+import { PINModal } from '@/components/WithdrawMoneyPIN';
+import { MAX_PIN_LENGTH } from '@/constants';
+import { resolveBillerLogo } from '@/constants/images';
 import { useUserProfile, useWallet } from '@/services/account-services';
+import { useBillers } from '@/services/biller-services';
+import { usePayBills } from '@/services/transaction-services';
 import { User } from '@/types';
 
 const billPaymentSchema = z.object({
-  meter_number: z.string().min(1, 'Account/Meter number is required'),
+  meter_number: z.string().min(1, 'Account/meter number is required'),
   amount: z
     .string()
     .min(1, 'Amount is required')
@@ -33,33 +32,34 @@ const billPaymentSchema = z.object({
       (val) => !isNaN(Number(val)) && Number(val) > 0,
       'Amount must be greater than 0',
     ),
-  // beneficiary_name: z.string().optional(),
-  beneficiary_name: z.string().min(1, 'Name number is required'),
-  service_provider: z.string().min(1, 'Name number is required'),
+  beneficiary_name: z.string().min(1, 'Customer name is required'),
+  service_provider: z.string().min(1, 'Provider is required'),
 });
 
 type BillPaymentFormData = z.infer<typeof billPaymentSchema>;
 
 export default function BillPaymentScreen() {
   const { billerId } = useLocalSearchParams<{ billerId: string }>();
+  const { palette } = useTheme();
   const { data: billers, isLoading: billersLoading } = useBillers();
   const payBillMutation = usePayBills();
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [formData, setFormData] = useState<BillPaymentFormData | null>(null);
+  const [confirmPIN, setConfirmPIN] = useState({
+    pin: '',
+    enterPIN: false,
+    isConfirmed: false,
+  });
+
+  const updateConfirmPIN = (fields: Partial<typeof confirmPIN>) =>
+    setConfirmPIN((prev) => ({ ...prev, ...fields }));
 
   const biller = billers?.find((b) => b.id === billerId);
 
   const { data: userProfile } = useUserProfile();
   const user = userProfile?.data as User;
-
-  // Use new wallet hook
-  const {
-    data: walletData,
-    isLoading: walletLoading,
-    refetch: refetchWallet,
-  } = useWallet(user?.user_id?.toString());
-  // Get wallet balance from API response
-  const balance = walletData?.data?.available_balance || 0;
+  const { data: walletData } = useWallet(user?.user_id?.toString());
+  const balance = parseFloat(walletData?.data?.available_balance || '0');
 
   const {
     control,
@@ -77,65 +77,80 @@ export default function BillPaymentScreen() {
   });
 
   const onSubmit = (data: BillPaymentFormData) => {
-    setFormData(data);
     if (balance < Number(data.amount)) {
       Alert.alert(
-        'Insufficient Balance',
-        'You do not have enough balance for this withdrawal.',
+        'Insufficient balance',
+        'You do not have enough funds to cover this bill.',
       );
       return;
     }
+    setFormData(data);
     setShowConfirmation(true);
   };
 
-  const confirmPayment = async () => {
+  const processPayment = async () => {
     if (!formData || !biller) return;
-
     try {
       await payBillMutation.mutateAsync({
-        // billerId: biller.id,
         service_provider: formData.service_provider,
         meter_number: formData.meter_number,
         amount: Number(formData.amount),
         beneficiary_name: formData.beneficiary_name || 'BGS',
       });
-
       Alert.alert(
-        'Payment Successful',
-        `Your ${biller.name} bill payment of ZMW ${formData.amount} has been processed.`,
+        'Payment sent',
+        `Your ${biller.name} bill of ZMW ${formData.amount} is on its way.`,
         [
           {
-            text: 'OK',
+            text: 'Done',
             onPress: () => {
               reset();
               setShowConfirmation(false);
+              setConfirmPIN({ pin: '', enterPIN: false, isConfirmed: false });
               router.back();
             },
           },
         ],
       );
     } catch {
-      Alert.alert('Payment Failed', 'Please try again.');
+      Alert.alert('Payment failed', 'Please try again.');
       setShowConfirmation(false);
+    }
+  };
+
+  const requestPinAuthorisation = () => {
+    if (!formData || !biller) return;
+    updateConfirmPIN({ enterPIN: true });
+  };
+
+  const onPinCompleted = () => {
+    updateConfirmPIN({ enterPIN: false });
+    if (confirmPIN.pin.length === MAX_PIN_LENGTH) {
+      processPayment();
     }
   };
 
   if (billersLoading) {
     return (
-      <SafeAreaView>
-        <Spinner />
+      <SafeAreaView className="flex-1 bg-background dark:bg-dark-background">
+        <Spinner loadingText="Loading biller" />
       </SafeAreaView>
     );
   }
 
   if (!biller) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
-        <View
-          style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}
-        >
-          <Text style={{ fontSize: 18, color: colors.gray[600] }}>
-            Biller not found
+      <SafeAreaView className="flex-1 bg-background dark:bg-dark-background">
+        <AppBar showBack title="Not found" />
+        <View className="flex-1 items-center justify-center px-8">
+          <Text
+            style={{ fontFamily: 'Fraunces_500Medium', letterSpacing: -0.5 }}
+            className="text-2xl text-foreground dark:text-dark-foreground"
+          >
+            Biller missing
+          </Text>
+          <Text className="mt-2 text-center text-sm text-muted-foreground dark:text-dark-muted-foreground">
+            We couldn't find that biller. Go back and pick another.
           </Text>
         </View>
       </SafeAreaView>
@@ -144,338 +159,226 @@ export default function BillPaymentScreen() {
 
   if (showConfirmation && formData) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
-        {/* Header */}
-        <View
-          style={{
-            backgroundColor: colors.white,
-            paddingHorizontal: 20,
-            paddingVertical: 16,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.gray[200],
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <TouchableOpacity
-              onPress={() => setShowConfirmation(false)}
-              style={{ marginRight: 16 }}
-            >
-              <ArrowLeft size={24} color={colors.gray[600]} />
-            </TouchableOpacity>
-            <Text
-              style={{
-                fontSize: 24,
-                fontWeight: 'bold',
-                color: colors.gray[900],
-              }}
-            >
-              Confirm Payment
-            </Text>
-          </View>
-        </View>
-
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
-          <Card style={{ marginBottom: 20 }}>
-            <View style={{ alignItems: 'center', marginBottom: 20 }}>
-              <Image
-                source={{ uri: biller.logo }}
-                style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: 12,
-                  marginBottom: 12,
-                }}
-                resizeMode="cover"
-              />
-              <Text
-                style={{
-                  fontSize: 20,
-                  fontWeight: '600',
-                  color: colors.gray[900],
-                  marginBottom: 4,
-                }}
-              >
-                {biller.name}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.gray[500],
-                }}
-              >
-                {biller.category}
-              </Text>
+      <SafeAreaView className="flex-1 bg-background dark:bg-dark-background" edges={['top']}>
+        <AppBar
+          showBack
+          title="Confirm"
+          eyebrow={`Pay ${biller.name}`}
+        />
+        <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 80 }}>
+          <Card variant="elevated" className="items-center border border-border dark:border-dark-border">
+            <View className="mb-4 h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-surface dark:bg-dark-surface">
+              {(() => {
+                const localLogo = resolveBillerLogo(
+                  biller.name,
+                  biller.category,
+                );
+                if (localLogo) {
+                  return (
+                    <Image
+                      source={localLogo}
+                      style={{ width: 64, height: 64 }}
+                      resizeMode="contain"
+                    />
+                  );
+                }
+                return biller.logo ? (
+                  <Image
+                    source={{ uri: biller.logo }}
+                    style={{ width: 64, height: 64 }}
+                  />
+                ) : (
+                  <Zap size={24} color={palette.primary} />
+                );
+              })()}
             </View>
-
-            <View
-              style={{
-                borderTopWidth: 1,
-                borderTopColor: colors.gray[200],
-                paddingTop: 20,
-              }}
+            <Eyebrow>{biller.category}</Eyebrow>
+            <Text
+              style={{ fontFamily: 'Fraunces_500Medium', letterSpacing: -0.5 }}
+              className="mt-1 text-xl text-foreground dark:text-dark-foreground"
             >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  marginBottom: 12,
-                }}
-              >
-                <Text style={{ fontSize: 16, color: colors.gray[600] }}>
-                  Account Number:
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: '500',
-                    color: colors.gray[900],
-                  }}
-                >
-                  {formData.meter_number}
-                </Text>
-              </View>
-              {formData.beneficiary_name && (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    marginBottom: 12,
-                  }}
-                >
-                  <Text style={{ fontSize: 16, color: colors.gray[600] }}>
-                    Customer Name:
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 16,
-                      fontWeight: '500',
-                      color: colors.gray[900],
-                    }}
-                  >
-                    {formData.beneficiary_name}
-                  </Text>
-                </View>
-              )}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  marginBottom: 20,
-                }}
-              >
-                <Text style={{ fontSize: 16, color: colors.gray[600] }}>
-                  Amount:
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 20,
-                    fontWeight: 'bold',
-                    color: primary[500],
-                  }}
-                >
-                  ZMW {formData.amount}
-                </Text>
-              </View>
+              {biller.name}
+            </Text>
+            <View className="mt-4">
+              <Money value={Number(formData.amount) || 0} size="hero" />
             </View>
           </Card>
 
-          <View
-            style={{
-              backgroundColor: colors.warning[50],
-              padding: 16,
-              borderRadius: 8,
-              marginBottom: 20,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                marginBottom: 8,
-              }}
-            >
-              <Info size={20} color={colors.warning[600]} />
-              <Text
-                style={{
-                  fontSize: 16,
-                  fontWeight: '500',
-                  color: colors.warning[600],
-                  marginLeft: 8,
-                }}
-              >
-                Important Notice
-              </Text>
+          <Card variant="elevated" className="mt-4 border border-border dark:border-dark-border">
+            <Eyebrow>Details</Eyebrow>
+            <View className="mt-4 gap-4">
+              <Field label="Account / meter" value={formData.meter_number} mono />
+              <Field label="Customer" value={formData.beneficiary_name} />
+              <Field label="Provider" value={formData.service_provider} />
             </View>
-            <Text style={{ fontSize: 14, color: colors.warning[700] }}>
-              Please verify all details before confirming. This payment cannot
-              be reversed once processed.
-            </Text>
+          </Card>
+
+          <View className="mt-4">
+            <AlertBox
+              tone="warning"
+              Icon={<AlertTriangle size={16} color={palette.warning} />}
+              text="Please review the details. Bill payments cannot be reversed once processed."
+            />
           </View>
 
-          <View className="gap-2 flex flex-col">
+          <View className="mt-6 gap-3">
             <Button
-              onPress={confirmPayment}
+              variant="primary"
+              size="lg"
+              onPress={requestPinAuthorisation}
               isLoading={payBillMutation.isPending}
+              loadingText="Processing"
             >
-              Confirm Payment
+              Authorise with PIN
             </Button>
-            <Button
-              variant="outline"
-              onPress={() => setShowConfirmation(false)}
-            >
+            <Button variant="outline" onPress={() => setShowConfirmation(false)}>
               Cancel
             </Button>
           </View>
         </ScrollView>
+
+        <PINModal
+          visible={confirmPIN.enterPIN}
+          updateConfirmPIN={updateConfirmPIN}
+          onClose={onPinCompleted}
+        />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.gray[50] }}>
-      {/* Header */}
-      <View
-        style={{
-          backgroundColor: colors.white,
-          paddingHorizontal: 20,
-          paddingVertical: 16,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.gray[200],
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={{ marginRight: 16 }}
-          >
-            <ArrowLeft size={24} color={colors.gray[600]} />
-          </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <Text
-              style={{
-                fontSize: 24,
-                fontWeight: 'bold',
-                color: colors.gray[900],
-              }}
-            >
-              Pay {biller.name}
-            </Text>
-            <Text
-              style={{
-                fontSize: 14,
-                color: colors.gray[600],
-                marginTop: 4,
-              }}
-            >
-              {biller.category}
-            </Text>
-          </View>
-        </View>
-      </View>
-
+    <SafeAreaView className="flex-1 bg-background dark:bg-dark-background" edges={['top']}>
+      <AppBar
+        showBack
+        title={biller.name}
+        eyebrow={biller.category}
+      />
       <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 20 }}
+        contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Biller Info */}
-        <Card style={{ marginBottom: 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Image
-              source={{ uri: biller.logo }}
-              style={{
-                width: 60,
-                height: 60,
-                borderRadius: 8,
-                marginRight: 16,
-              }}
-              resizeMode="cover"
-            />
-            <View style={{ flex: 1 }}>
-              <Text
-                style={{
-                  fontSize: 18,
-                  fontWeight: '600',
-                  color: colors.gray[900],
-                  marginBottom: 4,
-                }}
-              >
-                {biller.name}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.gray[500],
-                }}
-              >
-                {biller.category} • {biller.description}
-              </Text>
-            </View>
+        <Card variant="elevated" className="mb-4 flex-row items-center border border-border dark:border-dark-border">
+          <View className="mr-4 h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-surface dark:bg-dark-surface">
+            {(() => {
+              const localLogo = resolveBillerLogo(biller.name, biller.category);
+              if (localLogo) {
+                return (
+                  <Image
+                    source={localLogo}
+                    style={{ width: 56, height: 56 }}
+                    resizeMode="contain"
+                  />
+                );
+              }
+              return biller.logo ? (
+                <Image
+                  source={{ uri: biller.logo }}
+                  style={{ width: 56, height: 56 }}
+                />
+              ) : (
+                <Zap size={22} color={palette.primary} />
+              );
+            })()}
+          </View>
+          <View className="flex-1">
+            <Text
+              style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}
+              className="text-base text-foreground dark:text-dark-foreground"
+            >
+              {biller.name}
+            </Text>
+            <Text
+              style={{ fontFamily: 'PlusJakartaSans_400Regular' }}
+              className="mt-0.5 text-xs text-muted-foreground dark:text-dark-muted-foreground"
+            >
+              {biller.description}
+            </Text>
           </View>
         </Card>
 
-        {/* Payment Form */}
-        <Card>
-          <Text
-            style={{
-              fontSize: 18,
-              fontWeight: '600',
-              color: colors.gray[900],
-              marginBottom: 20,
-            }}
-          >
-            Payment Details
-          </Text>
-
-          <Controller
-            control={control}
-            name="meter_number"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Account Number"
-                placeholder="Enter your account number"
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.meter_number?.message}
-              />
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="beneficiary_name"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Customer Name"
-                placeholder="Enter customer name"
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.beneficiary_name?.message}
-              />
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="amount"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Amount (ZMW)"
-                placeholder="0.00"
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.amount?.message}
-                keyboardType="numeric"
-              />
-            )}
-          />
-
-          <Button onPress={handleSubmit(onSubmit)}>Continue</Button>
+        <Card variant="elevated" className="border border-border dark:border-dark-border">
+          <Eyebrow>Payment details</Eyebrow>
+          <View className="mt-3">
+            <Controller
+              control={control}
+              name="meter_number"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  label="Account / meter"
+                  placeholder="Enter the number printed on your bill"
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={errors.meter_number?.message}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="beneficiary_name"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  label="Customer name"
+                  placeholder="As it appears on the bill"
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={errors.beneficiary_name?.message}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="amount"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  label="Amount (ZMW)"
+                  placeholder="0.00"
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={errors.amount?.message}
+                  keyboardType="numeric"
+                />
+              )}
+            />
+            <Button
+              variant="primary"
+              size="lg"
+              onPress={handleSubmit(onSubmit)}
+            >
+              Review payment
+            </Button>
+          </View>
         </Card>
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const Field = ({
+  label,
+  value,
+  mono,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) => (
+  <View>
+    <Text
+      style={{ fontFamily: 'PlusJakartaSans_500Medium' }}
+      className="text-[11px] uppercase tracking-widest text-muted-foreground dark:text-dark-muted-foreground"
+    >
+      {label}
+    </Text>
+    <Text
+      style={{
+        fontFamily: mono ? 'JetBrainsMono_500Medium' : 'PlusJakartaSans_600SemiBold',
+      }}
+      className="mt-1 text-sm text-foreground dark:text-dark-foreground"
+    >
+      {value}
+    </Text>
+  </View>
+);
