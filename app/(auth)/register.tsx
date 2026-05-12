@@ -1,7 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigation } from '@react-navigation/native';
 import { router } from 'expo-router';
-import { ChevronLeft, IdCard, Lock, Mail, Phone, User } from 'lucide-react-native';
+import {
+  ChevronLeft,
+  Eye,
+  EyeOff,
+  IdCard,
+  Lock,
+  Mail,
+  Phone,
+  User,
+} from 'lucide-react-native';
 import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -38,8 +47,21 @@ const step1Schema = z.object({
       /^(260|0)(95|96|97|76|77|75|57)[0-9]{7}$/,
       'Please enter a valid mobile number',
     ),
-  identification_no: z.string().min(1, 'NRC number is required'),
+  identification_no: z
+    .string()
+    .min(1, 'NRC number is required')
+    .regex(
+      /^\d{6}\/\d{2}\/[1-3]$/,
+      'NRC must be in format 123456/78/1 (last digit 1, 2, or 3)',
+    ),
 });
+
+function formatNRC(input: string) {
+  const digits = input.replace(/\D/g, '').slice(0, 9);
+  if (digits.length <= 6) return digits;
+  if (digits.length <= 8) return `${digits.slice(0, 6)}/${digits.slice(6)}`;
+  return `${digits.slice(0, 6)}/${digits.slice(6, 8)}/${digits.slice(8, 9)}`;
+}
 
 const step2Schema = z
   .object({
@@ -69,6 +91,8 @@ type Step2Data = z.infer<typeof step2Schema>;
 export default function RegisterScreen() {
   const [currentStep, setCurrentStep] = useState(1);
   const [step1Data, setStep1Data] = useState<Step1Data | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const { register, isLoading } = useAuthStore();
   const navigation = useNavigation();
   const { palette } = useTheme();
@@ -139,8 +163,22 @@ export default function RegisterScreen() {
           />
         </View>
         <View className="flex-row items-center">
-          <View className={cn('h-1.5 w-8 rounded-full', currentStep >= 1 ? 'bg-foreground dark:bg-dark-foreground' : 'bg-hairline dark:bg-dark-hairline')} />
-          <View className={cn('ml-2 h-1.5 w-8 rounded-full', currentStep >= 2 ? 'bg-foreground dark:bg-dark-foreground' : 'bg-hairline dark:bg-dark-hairline')} />
+          <View
+            className={cn(
+              'h-1.5 w-8 rounded-full',
+              currentStep >= 1
+                ? 'bg-foreground dark:bg-dark-foreground'
+                : 'bg-hairline dark:bg-dark-hairline',
+            )}
+          />
+          <View
+            className={cn(
+              'ml-2 h-1.5 w-8 rounded-full',
+              currentStep >= 2
+                ? 'bg-foreground dark:bg-dark-foreground'
+                : 'bg-hairline dark:bg-dark-hairline',
+            )}
+          />
         </View>
       </View>
 
@@ -150,7 +188,11 @@ export default function RegisterScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 48 : 0}
       >
         <ScrollView
-          contentContainerStyle={{ padding: 24, paddingTop: 12, paddingBottom: 80 }}
+          contentContainerStyle={{
+            padding: 24,
+            paddingTop: 12,
+            paddingBottom: 80,
+          }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -214,7 +256,9 @@ export default function RegisterScreen() {
                     error={step1Form.formState.errors.email?.message}
                     keyboardType="email-address"
                     autoCapitalize="none"
-                    leftIcon={<Mail size={18} color={palette.mutedForeground} />}
+                    leftIcon={
+                      <Mail size={18} color={palette.mutedForeground} />
+                    }
                   />
                 )}
               />
@@ -231,7 +275,9 @@ export default function RegisterScreen() {
                     onBlur={onBlur}
                     error={step1Form.formState.errors.phone?.message}
                     keyboardType="phone-pad"
-                    leftIcon={<Phone size={18} color={palette.mutedForeground} />}
+                    leftIcon={
+                      <Phone size={18} color={palette.mutedForeground} />
+                    }
                   />
                 )}
               />
@@ -242,12 +288,18 @@ export default function RegisterScreen() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
                     label="NRC number"
-                    placeholder="123456/78/9"
+                    placeholder="123456/78/1"
                     value={value}
-                    onChangeText={onChange}
+                    onChangeText={(t) => onChange(formatNRC(t))}
                     onBlur={onBlur}
-                    error={step1Form.formState.errors.identification_no?.message}
-                    leftIcon={<IdCard size={18} color={palette.mutedForeground} />}
+                    error={
+                      step1Form.formState.errors.identification_no?.message
+                    }
+                    keyboardType="number-pad"
+                    maxLength={11}
+                    leftIcon={
+                      <IdCard size={18} color={palette.mutedForeground} />
+                    }
                   />
                 )}
               />
@@ -262,7 +314,7 @@ export default function RegisterScreen() {
               </Button>
             </Animated.View>
           ) : (
-            <Animated.View entering={FadeInUp.duration(450)}>
+            <View>
               <Eyebrow>Step 2 of 2</Eyebrow>
               <Text
                 style={{ fontFamily: 'Fraunces_500Medium', letterSpacing: -1 }}
@@ -274,45 +326,10 @@ export default function RegisterScreen() {
                 Choose a strong password and a 5-digit PIN. The PIN authorises
                 payments.
               </Text>
-
-              <Controller
-                control={step2Form.control}
-                name="password"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    label="Password"
-                    placeholder="Min. 8 characters"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    error={step2Form.formState.errors.password?.message}
-                    secureTextEntry
-                    leftIcon={<Lock size={18} color={palette.mutedForeground} />}
-                  />
-                )}
-              />
-
-              <Controller
-                control={step2Form.control}
-                name="confirmPassword"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    label="Confirm password"
-                    placeholder="Repeat password"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    error={step2Form.formState.errors.confirmPassword?.message}
-                    secureTextEntry
-                    leftIcon={<Lock size={18} color={palette.mutedForeground} />}
-                  />
-                )}
-              />
-
               <View className="mt-2 mb-3">
                 <Eyebrow>Transaction PIN</Eyebrow>
               </View>
-              <View className="flex-row gap-3">
+              <View className="flex-row gap-3 mb-4">
                 <Controller
                   control={step2Form.control}
                   name="PIN1"
@@ -351,6 +368,79 @@ export default function RegisterScreen() {
                 />
               </View>
 
+              <View className="flex-col gap-2 mb-4">
+                <Controller
+                  control={step2Form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <Input
+                      label="Account Password"
+                      placeholder="Min. 8 characters"
+                      value={field.value ?? ''}
+                      onChangeText={field.onChange}
+                      onBlur={field.onBlur}
+                      error={step2Form.formState.errors.password?.message}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="off"
+                      textContentType="none"
+                      leftIcon={
+                        <Lock size={18} color={palette.mutedForeground} />
+                      }
+                      rightIcon={
+                        <Pressable
+                          onPress={() => setShowPassword((v) => !v)}
+                          hitSlop={8}
+                        >
+                          {showPassword ? (
+                            <EyeOff size={18} color={palette.mutedForeground} />
+                          ) : (
+                            <Eye size={18} color={palette.mutedForeground} />
+                          )}
+                        </Pressable>
+                      }
+                    />
+                  )}
+                />
+                <Controller
+                  control={step2Form.control}
+                  name="confirmPassword"
+                  render={({ field }) => (
+                    <Input
+                      label="Confirm password"
+                      placeholder="Repeat password"
+                      value={field.value ?? ''}
+                      onChangeText={field.onChange}
+                      onBlur={field.onBlur}
+                      error={
+                        step2Form.formState.errors.confirmPassword?.message
+                      }
+                      secureTextEntry={!showConfirm}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="off"
+                      importantForAutofill="no"
+                      textContentType="none"
+                      leftIcon={
+                        <Lock size={18} color={palette.mutedForeground} />
+                      }
+                      rightIcon={
+                        <Pressable
+                          onPress={() => setShowConfirm((v) => !v)}
+                          hitSlop={8}
+                        >
+                          {showConfirm ? (
+                            <EyeOff size={18} color={palette.mutedForeground} />
+                          ) : (
+                            <Eye size={18} color={palette.mutedForeground} />
+                          )}
+                        </Pressable>
+                      }
+                    />
+                  )}
+                />
+              </View>
               <Button
                 variant="primary"
                 size="lg"
@@ -361,7 +451,7 @@ export default function RegisterScreen() {
               >
                 Create account
               </Button>
-            </Animated.View>
+            </View>
           )}
 
           <View className="mt-8 flex-row items-center justify-center">

@@ -10,3 +10,5 @@ bun.lock
 .expo/
 .env
 .env.local
+android/
+ios/

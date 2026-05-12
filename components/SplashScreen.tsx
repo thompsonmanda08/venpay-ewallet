@@ -83,7 +83,7 @@ export default function SplashScreenView({
       ),
     );
 
-    const timeout = setTimeout(onAnimationComplete, 2200);
+    const timeout = setTimeout(onAnimationComplete, 5000);
     return () => clearTimeout(timeout);
   }, []);
 
