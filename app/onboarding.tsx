@@ -90,7 +90,7 @@ export default function OnboardingScreen() {
   const finish = async () => {
     setOnboardingComplete(true);
     await AsyncStorage.setItem('isOnboardingComplete', 'true');
-    router.replace('/(auth)/login');
+    router.replace('/');
   };
 
   const handleNext = () => {
@@ -161,15 +161,22 @@ export default function OnboardingScreen() {
         </View>
         <Pressable
           onPress={handleNext}
-          style={({ pressed }) => ({
+          android_ripple={{ color: 'rgba(255,255,255,0.18)' }}
+          style={{
             backgroundColor: coral[500],
             borderRadius: 28,
             paddingVertical: 18,
+            paddingHorizontal: 24,
+            alignSelf: 'stretch',
             alignItems: 'center',
             flexDirection: 'row',
             justifyContent: 'center',
-            opacity: pressed ? 0.9 : 1,
-          })}
+            shadowColor: coral[500],
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.35,
+            shadowRadius: 16,
+            elevation: 6,
+          }}
         >
           <Text
             style={{

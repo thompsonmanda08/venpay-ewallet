@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ArrowRight } from 'lucide-react-native';
 import React from 'react';
 import { Dimensions, Image, Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
@@ -120,66 +121,127 @@ export default function App() {
 
             <Animated.View
               entering={FadeInUp.delay(280).duration(550)}
-              style={{ marginTop: 36, gap: 12 }}
+              style={{ marginTop: 36, gap: 14 }}
             >
               <Pressable
                 onPress={() => router.replace('/(auth)/register')}
-                style={({ pressed }) => ({
-                  backgroundColor: coral[500],
-                  paddingVertical: 18,
-                  borderRadius: 28,
-                  alignItems: 'center',
-                  opacity: pressed ? 0.9 : 1,
-                })}
+                android_ripple={{ color: 'rgba(255,255,255,0.18)' }}
+                style={{
+                  borderRadius: 32,
+                  overflow: 'hidden',
+                  shadowColor: coral[500],
+                  shadowOffset: { width: 0, height: 14 },
+                  shadowOpacity: 0.5,
+                  shadowRadius: 24,
+                  elevation: 14,
+                }}
               >
-                <Text
+                <LinearGradient
+                  colors={[coral[400], coral[600]]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
                   style={{
-                    fontFamily: 'PlusJakartaSans_600SemiBold',
-                    color: '#FFFFFF',
-                    fontSize: 16,
-                    letterSpacing: 0.2,
+                    paddingVertical: 18,
+                    paddingLeft: 28,
+                    paddingRight: 12,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
                   }}
                 >
-                  Get started
-                </Text>
+                  <Text
+                    style={{
+                      fontFamily: 'Fraunces_500Medium',
+                      color: '#FFFFFF',
+                      fontSize: 19,
+                      letterSpacing: -0.3,
+                    }}
+                  >
+                    Get started
+                  </Text>
+                  <View
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: 21,
+                      backgroundColor: 'rgba(255, 255, 255, 0.22)',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderWidth: 1,
+                      borderColor: 'rgba(255, 255, 255, 0.28)',
+                    }}
+                  >
+                    <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.4} />
+                  </View>
+                </LinearGradient>
               </Pressable>
 
               <Pressable
                 onPress={() => router.replace('/(auth)/login')}
-                style={({ pressed }) => ({
-                  borderColor: 'rgba(244, 236, 236, 0.25)',
+                android_ripple={{ color: 'rgba(244,236,236,0.08)' }}
+                style={{
+                  borderRadius: 32,
+                  overflow: 'hidden',
                   borderWidth: 1,
-                  paddingVertical: 18,
-                  borderRadius: 28,
+                  borderColor: 'rgba(244, 236, 236, 0.22)',
+                  backgroundColor: 'rgba(244, 236, 236, 0.05)',
+                  paddingVertical: 17,
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  opacity: pressed ? 0.7 : 1,
-                })}
+                  justifyContent: 'center',
+                }}
               >
                 <Text
                   style={{
                     fontFamily: 'PlusJakartaSans_600SemiBold',
                     color: '#F4ECEC',
-                    fontSize: 16,
-                    letterSpacing: 0.2,
+                    fontSize: 15,
+                    letterSpacing: 0.3,
                   }}
                 >
-                  Sign in
+                  I already have an account
                 </Text>
               </Pressable>
 
-              <Text
+              <View
                 style={{
-                  fontFamily: 'PlusJakartaSans_400Regular',
-                  color: 'rgba(244, 236, 236, 0.45)',
-                  fontSize: 11,
-                  letterSpacing: 1.2,
-                  textTransform: 'uppercase',
-                  textAlign: 'center',
-                  marginTop: 12,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginTop: 10,
+                  gap: 8,
                 }}
               >
-                Terms and Conditions apply
-              </Text>
+                <View
+                  style={{
+                    width: 4,
+                    height: 4,
+                    borderRadius: 2,
+                    backgroundColor: coral[400],
+                    opacity: 0.6,
+                  }}
+                />
+                <Text
+                  style={{
+                    fontFamily: 'PlusJakartaSans_500Medium',
+                    color: 'rgba(244, 236, 236, 0.5)',
+                    fontSize: 10.5,
+                    letterSpacing: 1.6,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Terms & Conditions apply
+                </Text>
+                <View
+                  style={{
+                    width: 4,
+                    height: 4,
+                    borderRadius: 2,
+                    backgroundColor: coral[400],
+                    opacity: 0.6,
+                  }}
+                />
+              </View>
             </Animated.View>
           </View>
         </View>

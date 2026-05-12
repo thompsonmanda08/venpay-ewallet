@@ -18,7 +18,7 @@
       "permissions": ["INTERNET"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#E7625D"
       },
       "package": "com.thompson_bgsgroup.zewallet"
     },
@@ -35,7 +35,7 @@
           "image": "./assets/images/adaptive-icon.png",
           "imageWidth": 300,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#E7625D"
         }
       ],
       "expo-font",

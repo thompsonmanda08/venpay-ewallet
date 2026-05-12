@@ -9,6 +9,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
+  interpolateColor,
   LinearTransition,
   useAnimatedStyle,
   useSharedValue,
@@ -54,12 +55,12 @@ const NavPill = ({
   }, [focused]);
 
   const bgStyle = useAnimatedStyle(() => ({
-    backgroundColor: focused ? activeBg : 'transparent',
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      ['rgba(0,0,0,0)', activeBg]
+    ),
     transform: [{ scale: scale.value }],
-  }));
-
-  const iconColorAnim = useAnimatedStyle(() => ({
-    opacity: 1,
   }));
 
   return (
@@ -80,12 +81,10 @@ const NavPill = ({
         style={bgStyle}
         className="flex-row items-center justify-center rounded-full px-4 py-3.5"
       >
-        <Animated.View style={iconColorAnim}>
-          <Icon
-            size={focused ? 22 : 24}
-            color={focused ? activeColor : inactiveColor}
-          />
-        </Animated.View>
+        <Icon
+          size={focused ? 22 : 24}
+          color={focused ? activeColor : inactiveColor}
+        />
         {focused ? (
           <Animated.Text
             entering={undefined}

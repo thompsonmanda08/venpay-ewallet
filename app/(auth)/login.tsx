@@ -6,6 +6,7 @@ import React from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -21,6 +22,7 @@ import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Eyebrow } from '@/components/ui/typography';
+import images from '@/constants/images';
 import {
   useInvalidateProfile,
   useInvalidateWallet,
@@ -67,6 +69,13 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background dark:bg-dark-background">
+      <View className="px-6 pt-2 pb-1">
+        <Image
+          source={images.wordmark}
+          style={{ width: 110, height: 32 }}
+          resizeMode="contain"
+        />
+      </View>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
@@ -77,7 +86,7 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Animated.View entering={FadeInDown.duration(450)} className="mt-6 mb-10">
+          <Animated.View entering={FadeInDown.duration(450)} className="mt-2 mb-10">
             <Eyebrow>VenPay · Signing in</Eyebrow>
             <Text
               style={{

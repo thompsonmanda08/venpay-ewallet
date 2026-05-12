@@ -160,7 +160,9 @@ export default function SplashScreenView({
           />
         </Animated.View>
 
-        <Animated.View style={[{ marginTop: 28, alignItems: 'center' }, animatedWordmark]}>
+        <Animated.View
+          style={[{ marginTop: 28, alignItems: 'center' }, animatedWordmark]}
+        >
           <Image
             source={images.wordmarkWhite}
             style={{ width: 220, height: 60 }}

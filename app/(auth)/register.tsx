@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -22,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Eyebrow } from '@/components/ui/typography';
 import { MAX_PIN_LENGTH } from '@/constants';
+import images from '@/constants/images';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
 
@@ -123,17 +125,23 @@ export default function RegisterScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background dark:bg-dark-background">
       <View className="flex-row items-center justify-between px-6 pt-2 pb-3">
-        <Pressable
-          onPress={goBack}
-          className="h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated"
-        >
-          <ChevronLeft size={18} color={palette.foreground} />
-        </Pressable>
+        <View className="flex-row items-center">
+          <Pressable
+            onPress={goBack}
+            className="h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated dark:border-dark-border dark:bg-dark-elevated"
+          >
+            <ChevronLeft size={18} color={palette.foreground} />
+          </Pressable>
+          <Image
+            source={images.wordmark}
+            style={{ width: 100, height: 28, marginLeft: 12 }}
+            resizeMode="contain"
+          />
+        </View>
         <View className="flex-row items-center">
           <View className={cn('h-1.5 w-8 rounded-full', currentStep >= 1 ? 'bg-foreground dark:bg-dark-foreground' : 'bg-hairline dark:bg-dark-hairline')} />
           <View className={cn('ml-2 h-1.5 w-8 rounded-full', currentStep >= 2 ? 'bg-foreground dark:bg-dark-foreground' : 'bg-hairline dark:bg-dark-hairline')} />
         </View>
-        <View className="h-11 w-11" />
       </View>
 
       <KeyboardAvoidingView
