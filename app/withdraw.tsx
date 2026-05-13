@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
@@ -123,6 +123,10 @@ export default function WithdrawScreen() {
         title={currentStep === 'amount' ? 'Cash out' : 'Confirm'}
       />
 
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
       <ScrollView
         contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
         keyboardShouldPersistTaps="handled"
@@ -217,6 +221,7 @@ export default function WithdrawScreen() {
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <PINModal
         visible={confirmPIN.enterPIN}

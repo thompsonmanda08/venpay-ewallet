@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { UserAvatar } from '@/components/UserAvatar';
@@ -174,6 +174,10 @@ export default function PersonalInfoScreen() {
         onRightIconPress={() => (isEditing ? handleCancel() : setIsEditing(true))}
       />
 
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
       <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 80 }}>
         {isLoading && !user ? (
           <Spinner loadingText="Loading profile" />
@@ -252,6 +256,7 @@ export default function PersonalInfoScreen() {
           </>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -64,7 +64,7 @@ export default function OtpScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background dark:bg-dark-background">
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 12 }}>

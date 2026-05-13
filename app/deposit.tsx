@@ -5,6 +5,8 @@ import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -174,6 +176,10 @@ export default function DepositScreen() {
         classNames={{ container: 'pb-2' }}
       />
 
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
       <ScrollView
         contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
         keyboardShouldPersistTaps="handled"
@@ -356,6 +362,7 @@ export default function DepositScreen() {
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
