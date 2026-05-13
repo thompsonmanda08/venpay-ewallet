@@ -22,6 +22,7 @@ import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Eyebrow } from '@/components/ui/typography';
+import { PHONE_NUMBER_PATTERN, normalizePhone } from '@/constants';
 import images from '@/constants/images';
 import {
   useInvalidateProfile,
@@ -33,7 +34,7 @@ const loginSchema = z.object({
   phone: z
     .string()
     .min(1, 'Mobile number is required')
-    .regex(/^\+?[0-9]{10,15}$/, 'Please enter a valid mobile number'),
+    .regex(PHONE_NUMBER_PATTERN, 'Please enter a valid mobile number'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
@@ -59,7 +60,7 @@ export default function LoginScreen() {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      const response = await login(data);
+      const response = await login({ ...data, phone: normalizePhone(data.phone) });
       queryClient.invalidateQueries();
       if (response.success) router.replace('/(tabs)');
     } catch {

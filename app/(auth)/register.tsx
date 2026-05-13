@@ -31,7 +31,7 @@ import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Eyebrow } from '@/components/ui/typography';
-import { MAX_PIN_LENGTH } from '@/constants';
+import { MAX_PIN_LENGTH, PHONE_NUMBER_PATTERN, normalizePhone } from '@/constants';
 import images from '@/constants/images';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
@@ -43,10 +43,7 @@ const step1Schema = z.object({
   phone: z
     .string()
     .min(1, 'Mobile number is required')
-    .regex(
-      /^(260|0)(95|96|97|76|77|75|57)[0-9]{7}$/,
-      'Please enter a valid mobile number',
-    ),
+    .regex(PHONE_NUMBER_PATTERN, 'Please enter a valid mobile number'),
   identification_no: z
     .string()
     .min(1, 'NRC number is required')
@@ -128,6 +125,7 @@ export default function RegisterScreen() {
     try {
       const response = await register({
         ...step1Data,
+        phone: normalizePhone(step1Data.phone),
         password: data.password,
         confirmPassword: data.confirmPassword,
       });

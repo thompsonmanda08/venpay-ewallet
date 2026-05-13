@@ -21,6 +21,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Eyebrow, Money } from '@/components/ui/typography';
 import { useTheme } from '@/components/providers/theme-provider';
+import { PHONE_NUMBER_PATTERN, normalizePhone } from '@/constants';
 import { useDepositMoney } from '@/services/transaction-services';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +38,10 @@ const depositSchema = z.object({
 });
 
 const mobileDetailsSchema = z.object({
-  phoneNumber: z.string().min(10, 'Phone number is required'),
+  phoneNumber: z
+    .string()
+    .min(1, 'Phone number is required')
+    .regex(PHONE_NUMBER_PATTERN, 'Please enter a valid mobile number'),
 });
 
 type DepositFormData = z.infer<typeof depositSchema>;
@@ -110,7 +114,7 @@ export default function DepositScreen() {
     setIsProcessing(true);
     try {
       await depositMutation.mutateAsync({
-        phone: String(depositData?.phoneNumber),
+        phone: normalizePhone(String(depositData?.phoneNumber)),
         amount: Number(depositData.amount),
       });
       Alert.alert(

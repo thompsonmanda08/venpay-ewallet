@@ -19,7 +19,14 @@ export const MAX_PIN_LENGTH = 5;
 export const PASSWORD_PATTERN =
   /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*(),.?":{}|<>]).{8,}$/;
 
-export const PHONE_NUMBER_PATTERN = /^(?:\+?26|26)?0(96|76|97|77|95|75)\d{7}$/;
+export const PHONE_NUMBER_PATTERN =
+  /^(?:\+?260|260|0)(95|96|97|76|77|75)\d{7}$/;
+
+export function normalizePhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('260')) return '0' + digits.slice(3);
+  return digits;
+}
 
 export const MTN_NO =
   /^(?:(?:\+?26|0?26)?096|\d{5})(\d{7})|(?:(?:\+?26|0?26)?076|\d{5})(\d{7})$/;
