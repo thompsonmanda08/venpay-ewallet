@@ -147,3 +147,28 @@ export type OptionItem = {
   value?: string;
   [x: string]: unknown;
 };
+
+export type FileRecord = {
+  id: string;
+  collection_id: string;
+  record_id: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  url: string;
+  created_at: string;
+};
+
+export type KycDocumentType = 'national_id' | 'passport';
+
+export type LivenessCaptures = {
+  straight: string;
+  left: string;
+  right: string;
+};
+
+export type KycDocuments = {
+  type: KycDocumentType;
+  frontImage: string;
+  backImage: string | null;
+};
