@@ -20,8 +20,8 @@ import { MAX_PIN_LENGTH } from '@/constants';
 
 const { width } = Dimensions.get('window');
 const dialPadContent = [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, 'X'];
-const dialPadSize = Math.min(width * 0.2, 76);
-const dialPadTextSize = dialPadSize * 0.42;
+const dialPadSize = Math.min(width * 0.19, 68);
+const dialPadTextSize = dialPadSize * 0.37;
 const pinLength = MAX_PIN_LENGTH;
 const pinDotSize = 14;
 

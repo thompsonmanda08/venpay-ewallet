@@ -4,6 +4,11 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/components/providers/theme-provider';
 
+const SUB_LABELS: Record<number, string> = {
+  2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL',
+  6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ',
+};
+
 interface DialpadKeypadProps {
   dialPadContent: (number | string)[];
   pinLength: number;
@@ -33,11 +38,12 @@ const DialpadKeypad: React.FC<DialpadKeypadProps> = ({
       scrollEnabled={false}
       keyExtractor={(_, index) => index.toString()}
       contentContainerStyle={{ alignItems: 'center' }}
-      columnWrapperStyle={{ gap: 14 }}
-      ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
+      columnWrapperStyle={{ gap: 20 }}
+      ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
       renderItem={({ item }) => {
         const isEmpty = item === '';
         const isDelete = item === 'X';
+        const subLabel = typeof item === 'number' ? SUB_LABELS[item] : undefined;
         return (
           <Pressable
             disabled={isEmpty}
@@ -65,24 +71,40 @@ const DialpadKeypad: React.FC<DialpadKeypadProps> = ({
                 : pressed
                   ? palette.surface
                   : palette.elevated,
-              borderWidth: isEmpty ? 0 : 1,
-              borderColor: palette.border,
+              borderWidth: isEmpty ? 0 : 1.5,
+              borderColor: palette.hairline,
               opacity: isEmpty ? 0 : 1,
             })}
           >
             {isDelete ? (
-              <Delete size={dialPadTextSize * 0.7} color={palette.foreground} />
+              <Delete size={dialPadTextSize * 0.85} color={palette.foreground} />
             ) : (
-              <Text
-                style={{
-                  fontFamily: 'Fraunces_500Medium',
-                  fontSize: dialPadTextSize,
-                  color: palette.foreground,
-                  letterSpacing: -1,
-                }}
-              >
-                {item}
-              </Text>
+              <View style={{ alignItems: 'center' }}>
+                <Text
+                  style={{
+                    fontFamily: 'Fraunces_500Medium',
+                    fontSize: dialPadTextSize,
+                    color: palette.foreground,
+                    letterSpacing: -0.5,
+                    lineHeight: dialPadTextSize * 1.15,
+                  }}
+                >
+                  {item}
+                </Text>
+                {subLabel ? (
+                  <Text
+                    style={{
+                      fontFamily: 'PlusJakartaSans_500Medium',
+                      fontSize: 8,
+                      color: palette.mutedForeground,
+                      letterSpacing: 1,
+                      marginTop: 1,
+                    }}
+                  >
+                    {subLabel}
+                  </Text>
+                ) : null}
+              </View>
             )}
           </Pressable>
         );
