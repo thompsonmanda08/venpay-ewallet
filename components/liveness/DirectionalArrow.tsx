@@ -41,11 +41,18 @@ export function DirectionalArrow({ direction }: DirectionalArrowProps) {
     opacity: opacity.value,
   }));
 
-  const positionStyle =
-    direction === 'right' ? styles.right : styles.left;
+  if (direction === 'none') {
+    return null;
+  }
 
   return (
-    <Animated.View style={[styles.arrow, positionStyle, animStyle]}>
+    <Animated.View
+      style={[
+        styles.arrow,
+        direction === 'right' ? styles.right : styles.left,
+        animStyle,
+      ]}
+    >
       {direction === 'right' ? (
         <ChevronRight size={32} color="#ffffff" />
       ) : (
@@ -58,8 +65,7 @@ export function DirectionalArrow({ direction }: DirectionalArrowProps) {
 const styles = StyleSheet.create({
   arrow: {
     position: 'absolute',
-    top: '50%' as unknown as number,
-    marginTop: -16,
+    alignSelf: 'center',
   },
   left: { left: -48 },
   right: { right: -48 },
