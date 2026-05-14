@@ -44,6 +44,7 @@
         "expo-build-properties",
         {
           "android": {
+            "minSdkVersion": 26,
             "usesCleartextTraffic": true,
             "networkSecurityConfig": "./network_security_config.xml",
             "largeHeap": true
