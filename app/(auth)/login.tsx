@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Lock, Phone } from 'lucide-react-native';
-import React from 'react';
+import React, { useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import {
   Alert,
@@ -12,6 +12,7 @@ import {
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
@@ -48,6 +49,8 @@ export default function LoginScreen() {
   useInvalidateWallet();
 
   const { login, isLoading } = useAuthStore();
+
+  const passwordRef = useRef<TextInput>(null);
 
   const {
     control,
@@ -121,6 +124,9 @@ export default function LoginScreen() {
                   keyboardType="phone-pad"
                   autoCapitalize="none"
                   leftIcon={<Phone size={18} color={palette.mutedForeground} />}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                  blurOnSubmit={false}
                 />
               )}
             />
@@ -130,6 +136,7 @@ export default function LoginScreen() {
               name="password"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
+                  ref={passwordRef}
                   label="Password"
                   placeholder="Enter your password"
                   value={value}
@@ -138,6 +145,8 @@ export default function LoginScreen() {
                   error={errors.password?.message}
                   secureTextEntry
                   leftIcon={<Lock size={18} color={palette.mutedForeground} />}
+                  returnKeyType="done"
+                  onSubmitEditing={handleSubmit(onSubmit)}
                 />
               )}
             />

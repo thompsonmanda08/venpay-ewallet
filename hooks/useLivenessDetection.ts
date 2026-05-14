@@ -27,7 +27,7 @@ export function useLivenessDetection({
   onPoseHeld,
   holdFrames = 12,
 }: UseLivenessDetectionProps): UseLivenessDetectionReturn {
-  const { detectFaces } = useFaceDetector({ performanceMode: 'fast' });
+  const faceDetector = useFaceDetector({ performanceMode: 'fast' });
 
   const eulerY = useSharedValue<number>(0);
   const faceVisible = useSharedValue<boolean>(false);
@@ -43,7 +43,7 @@ export function useLivenessDetection({
   const frameProcessor = useFrameOutput({
     onFrame: (frame) => {
       'worklet';
-      const faces = detectFaces(frame);
+      const faces = faceDetector.detectFaces(frame);
 
       if (faces.length === 0) {
         faceVisible.value = false;

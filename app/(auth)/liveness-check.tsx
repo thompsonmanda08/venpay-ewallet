@@ -191,6 +191,7 @@ export default function LivenessCheckScreen() {
           device={device}
           isActive={isFocused && !allCaptured}
           outputs={[photoOutput, frameProcessor]}
+          pixelFormat="yuv"
         />
       )}
 
