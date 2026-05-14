@@ -15,8 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Eyebrow, Money } from '@/components/ui/typography';
 import { useTheme } from '@/components/providers/theme-provider';
-import { PINModal } from '@/components/WithdrawMoneyPIN';
-import { MAX_PIN_LENGTH } from '@/constants';
+import { PinAuthorisation } from '@/components/ui/pin-authorisation';
 import { resolveBillerLogo } from '@/constants/images';
 import { useUserProfile, useWallet } from '@/services/account-services';
 import { useBillers } from '@/services/biller-services';
@@ -123,13 +122,6 @@ export default function BillPaymentScreen() {
     updateConfirmPIN({ enterPIN: true });
   };
 
-  const onPinCompleted = () => {
-    updateConfirmPIN({ enterPIN: false });
-    if (confirmPIN.pin.length === MAX_PIN_LENGTH) {
-      processPayment();
-    }
-  };
-
   if (billersLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background dark:bg-dark-background">
@@ -159,14 +151,16 @@ export default function BillPaymentScreen() {
 
   if (showConfirmation && formData) {
     return (
-      <SafeAreaView className="flex-1 bg-background dark:bg-dark-background" edges={['top']}>
-        <AppBar
-          showBack
-          title="Confirm"
-          eyebrow={`Pay ${biller.name}`}
-        />
+      <SafeAreaView
+        className="flex-1 bg-background dark:bg-dark-background"
+        edges={['top']}
+      >
+        <AppBar showBack title="Confirm" eyebrow={`Pay ${biller.name}`} />
         <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 80 }}>
-          <Card variant="elevated" className="items-center border border-border dark:border-dark-border">
+          <Card
+            variant="elevated"
+            className="items-center border border-border dark:border-dark-border"
+          >
             <View className="mb-4 h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-surface dark:bg-dark-surface">
               {(() => {
                 const localLogo = resolveBillerLogo(
@@ -204,10 +198,17 @@ export default function BillPaymentScreen() {
             </View>
           </Card>
 
-          <Card variant="elevated" className="mt-4 border border-border dark:border-dark-border">
+          <Card
+            variant="elevated"
+            className="mt-4 border border-border dark:border-dark-border"
+          >
             <Eyebrow>Details</Eyebrow>
             <View className="mt-4 gap-4">
-              <Field label="Account / meter" value={formData.meter_number} mono />
+              <Field
+                label="Account / meter"
+                value={formData.meter_number}
+                mono
+              />
               <Field label="Customer" value={formData.beneficiary_name} />
               <Field label="Provider" value={formData.service_provider} />
             </View>
@@ -231,33 +232,41 @@ export default function BillPaymentScreen() {
             >
               Authorise with PIN
             </Button>
-            <Button variant="outline" onPress={() => setShowConfirmation(false)}>
+            <Button
+              variant="outline"
+              onPress={() => setShowConfirmation(false)}
+            >
               Cancel
             </Button>
           </View>
         </ScrollView>
 
-        <PINModal
+        <PinAuthorisation
           visible={confirmPIN.enterPIN}
-          updateConfirmPIN={updateConfirmPIN}
-          onClose={onPinCompleted}
+          onComplete={(pin) => {
+            updateConfirmPIN({ pin, enterPIN: false, isConfirmed: true });
+            processPayment();
+          }}
+          onClose={() => updateConfirmPIN({ enterPIN: false })}
         />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background dark:bg-dark-background" edges={['top']}>
-      <AppBar
-        showBack
-        title={biller.name}
-        eyebrow={biller.category}
-      />
+    <SafeAreaView
+      className="flex-1 bg-background dark:bg-dark-background"
+      edges={['top']}
+    >
+      <AppBar showBack title={biller.name} eyebrow={biller.category} />
       <ScrollView
         contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Card variant="elevated" className="mb-4 flex-row items-center border border-border dark:border-dark-border">
+        <Card
+          variant="elevated"
+          className="mb-4 flex-row items-center border border-border dark:border-dark-border"
+        >
           <View className="mr-4 h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-surface dark:bg-dark-surface">
             {(() => {
               const localLogo = resolveBillerLogo(biller.name, biller.category);
@@ -296,7 +305,10 @@ export default function BillPaymentScreen() {
           </View>
         </Card>
 
-        <Card variant="elevated" className="border border-border dark:border-dark-border">
+        <Card
+          variant="elevated"
+          className="border border-border dark:border-dark-border"
+        >
           <Eyebrow>Payment details</Eyebrow>
           <View className="mt-3">
             <Controller
@@ -374,7 +386,9 @@ const Field = ({
     </Text>
     <Text
       style={{
-        fontFamily: mono ? 'JetBrainsMono_500Medium' : 'PlusJakartaSans_600SemiBold',
+        fontFamily: mono
+          ? 'JetBrainsMono_500Medium'
+          : 'PlusJakartaSans_600SemiBold',
       }}
       className="mt-1 text-sm text-foreground dark:text-dark-foreground"
     >

@@ -2,7 +2,15 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
@@ -11,8 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Eyebrow, Money } from '@/components/ui/typography';
-import { PINModal } from '@/components/WithdrawMoneyPIN';
-import { MAX_PIN_LENGTH } from '@/constants';
+import { PinAuthorisation } from '@/components/ui/pin-authorisation';
 import { useUserProfile, useWallet } from '@/services/account-services';
 import { useWithdrawMoney } from '@/services/transaction-services';
 import { User } from '@/types';
@@ -42,7 +49,9 @@ export default function WithdrawScreen() {
   const walletId = walletData?.data?.wallet_id;
 
   const [currentStep, setCurrentStep] = useState<WithdrawStep>('amount');
-  const [withdrawData, setWithdrawData] = useState<WithdrawFormData | null>(null);
+  const [withdrawData, setWithdrawData] = useState<WithdrawFormData | null>(
+    null,
+  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [confirmPIN, setConfirmPIN] = useState({
     pin: '',
@@ -114,7 +123,10 @@ export default function WithdrawScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background dark:bg-dark-background" edges={['top']}>
+    <SafeAreaView
+      className="flex-1 bg-background dark:bg-dark-background"
+      edges={['top']}
+    >
       <AppBar
         showBack
         eyebrow={
@@ -127,111 +139,122 @@ export default function WithdrawScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
       >
-      <ScrollView
-        contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="mb-5 rounded-3xl border border-border bg-surface px-5 py-4 dark:border-dark-border dark:bg-dark-surface">
-          <Eyebrow>Available balance</Eyebrow>
-          <Money value={balance} size="md" className="mt-1" />
-        </View>
-
-        {currentStep === 'amount' && (
-          <Card variant="elevated" className="border border-border dark:border-dark-border">
-            <Eyebrow>Amount</Eyebrow>
-            <Text className="mt-1 mb-5 text-sm text-muted-foreground dark:text-dark-muted-foreground">
-              How much would you like to withdraw?
-            </Text>
-
-            {amount ? (
-              <Money value={Number(amount) || 0} size="lg" className="mb-4" />
-            ) : null}
-
-            <Controller
-              control={amountControl}
-              name="amount"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label="ZMW"
-                  placeholder="0.00"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={amountErrors.amount?.message}
-                  keyboardType="numeric"
-                />
-              )}
-            />
-
-            <Eyebrow className="mt-2 mb-3">Quick amounts</Eyebrow>
-            <View className="mb-5 flex-row flex-wrap gap-2">
-              {QUICK_AMOUNTS.map((a) => (
-                <Pressable
-                  key={a}
-                  onPress={() => setValue('amount', a.toString())}
-                  className="rounded-full border border-border bg-surface px-4 py-2 dark:border-dark-border dark:bg-dark-surface"
-                >
-                  <Text
-                    style={{ fontFamily: 'JetBrainsMono_500Medium' }}
-                    className="text-xs text-foreground dark:text-dark-foreground"
-                  >
-                    K {a}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-
-            <Button variant="primary" size="lg" onPress={handleSubmit(handleAmountNext)}>
-              Continue
-            </Button>
-          </Card>
-        )}
-
-        {currentStep === 'confirmation' && withdrawData && (
-          <View className="gap-4">
-            <Card variant="elevated" className="border border-border dark:border-dark-border">
-              <Eyebrow>Review</Eyebrow>
-              <View className="mt-3">
-                <Money value={Number(withdrawData.amount) || 0} size="hero" />
-              </View>
-              <View className="mt-5 gap-3 border-t border-hairline dark:border-dark-hairline pt-4">
-                <Row label="Method" value="Mobile money cash out" />
-                <Row label="Processing" value="Instant" />
-                <Row label="Fee" value="ZMW 0.00" />
-                <Row
-                  label="Balance after"
-                  value={`ZMW ${(balance - Number(withdrawData.amount)).toFixed(2)}`}
-                />
-              </View>
-            </Card>
-
-            <Button
-              variant="primary"
-              size="lg"
-              isLoading={isProcessing}
-              loadingText="Submitting"
-              onPress={() => updateConfirmPIN({ enterPIN: true })}
-            >
-              Authorise with PIN
-            </Button>
-            <Button variant="outline" onPress={() => setCurrentStep('amount')}>
-              Back
-            </Button>
+        <ScrollView
+          contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View className="mb-5 rounded-3xl border border-border bg-surface px-5 py-4 dark:border-dark-border dark:bg-dark-surface">
+            <Eyebrow>Available balance</Eyebrow>
+            <Money value={balance} size="md" className="mt-1" />
           </View>
-        )}
-      </ScrollView>
+
+          {currentStep === 'amount' && (
+            <Card
+              variant="elevated"
+              className="border border-border dark:border-dark-border"
+            >
+              <Eyebrow>Amount</Eyebrow>
+              <Text className="mt-1 mb-5 text-sm text-muted-foreground dark:text-dark-muted-foreground">
+                How much would you like to withdraw?
+              </Text>
+
+              {amount ? (
+                <Money value={Number(amount) || 0} size="lg" className="mb-4" />
+              ) : null}
+
+              <Controller
+                control={amountControl}
+                name="amount"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="ZMW"
+                    placeholder="0.00"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={amountErrors.amount?.message}
+                    keyboardType="numeric"
+                  />
+                )}
+              />
+
+              <Eyebrow className="mt-2 mb-3">Quick amounts</Eyebrow>
+              <View className="mb-5 flex-row flex-wrap gap-2">
+                {QUICK_AMOUNTS.map((a) => (
+                  <Pressable
+                    key={a}
+                    onPress={() => setValue('amount', a.toString())}
+                    className="rounded-full border border-border bg-surface px-4 py-2 dark:border-dark-border dark:bg-dark-surface"
+                  >
+                    <Text
+                      style={{ fontFamily: 'JetBrainsMono_500Medium' }}
+                      className="text-xs text-foreground dark:text-dark-foreground"
+                    >
+                      K {a}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <Button
+                variant="primary"
+                size="lg"
+                onPress={handleSubmit(handleAmountNext)}
+              >
+                Continue
+              </Button>
+            </Card>
+          )}
+
+          {currentStep === 'confirmation' && withdrawData && (
+            <View className="gap-4">
+              <Card
+                variant="elevated"
+                className="border border-border dark:border-dark-border"
+              >
+                <Eyebrow>Review</Eyebrow>
+                <View className="mt-3">
+                  <Money value={Number(withdrawData.amount) || 0} size="hero" />
+                </View>
+                <View className="mt-5 gap-3 border-t border-hairline dark:border-dark-hairline pt-4">
+                  <Row label="Method" value="Mobile money cash out" />
+                  <Row label="Processing" value="Instant" />
+                  <Row label="Fee" value="ZMW 0.00" />
+                  <Row
+                    label="Balance after"
+                    value={`ZMW ${(balance - Number(withdrawData.amount)).toFixed(2)}`}
+                  />
+                </View>
+              </Card>
+
+              <Button
+                variant="primary"
+                size="lg"
+                isLoading={isProcessing}
+                loadingText="Submitting"
+                onPress={() => updateConfirmPIN({ enterPIN: true })}
+              >
+                Authorise with PIN
+              </Button>
+              <Button
+                variant="outline"
+                onPress={() => setCurrentStep('amount')}
+              >
+                Back
+              </Button>
+            </View>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
 
-      <PINModal
+      <PinAuthorisation
         visible={confirmPIN.enterPIN}
-        updateConfirmPIN={updateConfirmPIN}
-        onClose={() => {
-          updateConfirmPIN({ enterPIN: false });
-          if (confirmPIN.pin.length === MAX_PIN_LENGTH) {
-            handleConfirmWithdrawal();
-          }
+        onComplete={(pin) => {
+          updateConfirmPIN({ pin, enterPIN: false, isConfirmed: true });
+          handleConfirmWithdrawal();
         }}
+        onClose={() => updateConfirmPIN({ enterPIN: false })}
       />
     </SafeAreaView>
   );
