@@ -98,7 +98,7 @@ export default function LivenessCheckScreen() {
     setLivenessCaptures({ straight, left, right } as LivenessCaptures);
 
     const timer = setTimeout(() => {
-      router.push('/(auth)/id-document' as any);
+      router.push('/(auth)/id-document');
     }, 1200);
     return () => clearTimeout(timer);
   }, [allCaptured, captures, setLivenessCaptures]);

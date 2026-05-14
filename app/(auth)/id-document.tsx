@@ -41,7 +41,7 @@ export default function IdDocumentScreen() {
   function handleContinue() {
     if (!frontImage) return;
     setKycDocuments({ type: docType, frontImage, backImage });
-    router.push('/(auth)/register-password' as any);
+    router.push('/(auth)/register-password');
   }
 
   function handleDocTypeChange(type: KycDocumentType) {
