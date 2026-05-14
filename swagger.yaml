@@ -1,0 +1,1139 @@
+openapi: "3.0.3"
+info:
+  title: ZeWallet API
+  version: "1.0.0"
+  description: ZeWallet mobile wallet backend API
+
+servers:
+  - url: http://localhost:4000
+    description: Local development
+  - url: http://10.51.74.29:4000
+    description: IP staging
+  - url: https://wallet.bgspayboss.com
+    description: public staging
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    ValidationErrors:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        token:
+          type: string
+        expires_in:
+          type: integer
+          example: 86400
+        token_type:
+          type: string
+          example: Bearer
+
+    User:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        phone:
+          type: string
+        identification_no:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        profile_image_url:
+          type: string
+        kyc_status:
+          type: string
+          enum: [pending, approved, rejected]
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    Wallet:
+      type: object
+      properties:
+        wallet_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        wallet_name:
+          type: string
+        balance:
+          type: number
+          format: double
+        available_balance:
+          type: number
+          format: double
+        is_primary:
+          type: boolean
+        is_active:
+          type: boolean
+        owner_first_name:
+          type: string
+        owner_last_name:
+          type: string
+        owner_phone:
+          type: string
+        kyc_status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    WalletHistory:
+      type: object
+      properties:
+        history_id:
+          type: string
+          format: uuid
+        wallet_id:
+          type: string
+          format: uuid
+        transaction_type:
+          type: string
+        transaction_category:
+          type: string
+          enum: [debit, credit]
+        amount:
+          type: number
+          format: double
+        balance_before:
+          type: number
+          format: double
+        balance_after:
+          type: number
+          format: double
+        reference_id:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        created_at:
+          type: string
+          format: date-time
+
+    BackofficeUser:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        phone:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    FileRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        collection_id:
+          type: string
+          format: uuid
+        record_id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+        url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+paths:
+  # ── Client User ──────────────────────────────────────────────────────────────
+
+  /api/v1/client/user/registration:
+    post:
+      tags: [Client - User]
+      summary: Register a new client account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, identification_no, password, first_name, last_name]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: lawrence@example.com
+                phone:
+                  type: string
+                  example: "0973010942"
+                identification_no:
+                  type: string
+                  example: "334991/43/1"
+                password:
+                  type: string
+                  minLength: 8
+                  example: "Test@1234"
+                first_name:
+                  type: string
+                  example: Lawrence
+                last_name:
+                  type: string
+                  example: Kasalwe
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/User"
+        "400":
+          description: Validation error or duplicate account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/client/user/authentication:
+    post:
+      tags: [Client - User]
+      summary: Authenticate client (login)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone:
+                  type: string
+                  example: "0973010942"
+                password:
+                  type: string
+                  example: "Test@1234"
+      responses:
+        "200":
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/client/user/profile:
+    get:
+      tags: [Client - User]
+      summary: Get authenticated client profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profile retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      tags: [Client - User]
+      summary: Update client profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                phone:
+                  type: string
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /api/v1/client/user/password:
+    patch:
+      tags: [Client - User]
+      summary: Change client password
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  minLength: 8
+                  example: "NewPass@1234"
+      responses:
+        "200":
+          description: Password changed
+        "400":
+          description: Weak password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unauthorized
+
+  /api/v1/client/user/token-refresh:
+    get:
+      tags: [Client - User]
+      summary: Refresh JWT token
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+
+  /api/v1/client/user/lookup:
+    get:
+      tags: [Client - User]
+      summary: Look up a user by phone number
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: phone
+          in: query
+          required: true
+          schema:
+            type: string
+          example: "0975393636"
+      responses:
+        "200":
+          description: User found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+
+  # ── Client Wallet ─────────────────────────────────────────────────────────────
+
+  /api/v1/client/wallet/{wallet_id}:
+    get:
+      tags: [Client - Wallet]
+      summary: Get wallet by ID (includes owner details)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: wallet_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Wallet retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Wallet"
+        "404":
+          description: Not found
+
+  /api/v1/client/wallet/topup:
+    post:
+      tags: [Client - Wallet]
+      summary: Initiate a mobile money top-up via Payboss
+      description: |
+        Initiates a mobile money collection request. Balance is credited when
+        Payboss confirms payment via webhook. Zamtel numbers (095/075) are not
+        supported and will return an error.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, amount]
+              properties:
+                phone:
+                  type: string
+                  example: "0973010942"
+                  description: MTN or Airtel number only (095/075 Zamtel not supported)
+                amount:
+                  type: number
+                  format: double
+                  example: 20.00
+      responses:
+        "200":
+          description: Top-up initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/WalletHistory"
+        "400":
+          description: Invalid request or Zamtel number submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/client/wallet/transfer:
+    post:
+      tags: [Client - Wallet]
+      summary: Transfer funds to another wallet by phone number
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_wallet_id, phone, amount]
+              properties:
+                from_wallet_id:
+                  type: string
+                  format: uuid
+                phone:
+                  type: string
+                  example: "0975393636"
+                amount:
+                  type: number
+                  format: double
+                  example: 10.00
+      responses:
+        "200":
+          description: Transfer successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/WalletHistory"
+        "400":
+          description: Insufficient funds or invalid request
+
+  /api/v1/client/wallet/{wallet_id}/init-withdraw:
+    post:
+      tags: [Client - Wallet]
+      summary: Initiate a withdrawal (generates transaction OTP)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: wallet_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: number
+                  format: double
+                  example: 100.00
+      responses:
+        "200":
+          description: Withdrawal initiated, OTP sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/WalletHistory"
+        "400":
+          description: Insufficient funds
+
+  /api/v1/client/wallet/bill-payment:
+    post:
+      tags: [Client - Wallet]
+      summary: Pay a utility bill (e.g. ZESCO electricity)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service_provider, beneficiary_name, meter_number, amount]
+              properties:
+                service_provider:
+                  type: string
+                  example: Zesco
+                beneficiary_name:
+                  type: string
+                  example: BGS
+                meter_number:
+                  type: string
+                  example: "1234567"
+                amount:
+                  type: number
+                  format: double
+                  example: 10.00
+      responses:
+        "200":
+          description: Bill payment successful
+        "400":
+          description: Insufficient funds or invalid request
+
+  /api/v1/client/wallet/{wallet_id}/history:
+    get:
+      tags: [Client - Wallet]
+      summary: Get wallet transaction history
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: wallet_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: History retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Wallet"
+
+  # ── Backoffice - User ──────────────────────────────────────────────────────────
+
+  /api/v1/backoffice/user/registration:
+    post:
+      tags: [Backoffice - User]
+      summary: Create a new backoffice staff account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, phone, password, first_name, last_name]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@example.com
+                phone:
+                  type: string
+                  example: "0973010943"
+                password:
+                  type: string
+                  minLength: 8
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/BackofficeUser"
+        "400":
+          description: Validation error
+
+  /api/v1/backoffice/user/authentication:
+    post:
+      tags: [Backoffice - User]
+      summary: Backoffice staff login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /api/v1/backoffice/user/token-refresh:
+    get:
+      tags: [Backoffice - User]
+      summary: Refresh backoffice JWT token
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  # ── Backoffice - Client Management ────────────────────────────────────────────
+
+  /api/v1/backoffice/client/all:
+    get:
+      tags: [Backoffice - Clients]
+      summary: List all client users
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: kyc_status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+          example: "2025-08-01"
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+          example: "2025-09-01"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Clients retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                      clients:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/User"
+
+  /api/v1/backoffice/client/{id}:
+    get:
+      tags: [Backoffice - Clients]
+      summary: Get a client's full profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Client profile retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+    patch:
+      tags: [Backoffice - Clients]
+      summary: Approve or reject a client's KYC
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kyc_status]
+              properties:
+                kyc_status:
+                  type: string
+                  enum: [approved, rejected]
+                is_active:
+                  type: boolean
+      responses:
+        "200":
+          description: Status updated
+        "400":
+          description: Invalid request
+
+  # ── Backoffice - Wallet ───────────────────────────────────────────────────────
+
+  /api/v1/backoffice/client/wallet/{wallet_id}:
+    get:
+      tags: [Backoffice - Wallet]
+      summary: View a client's wallet (with owner info)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: wallet_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Wallet retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Wallet"
+
+  /api/v1/backoffice/client/wallet/{wallet_id}/deposit:
+    post:
+      tags: [Backoffice - Wallet]
+      summary: Deposit funds into a client wallet
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: wallet_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: number
+                  format: double
+                  example: 200.00
+      responses:
+        "200":
+          description: Deposit successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/WalletHistory"
+
+  /api/v1/backoffice/client/wallet/withdrawal:
+    post:
+      tags: [Backoffice - Wallet]
+      summary: Process a client withdrawal (confirm OTP)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ref, amount]
+              properties:
+                ref:
+                  type: string
+                  example: "WLT-1234567890123"
+                transaction_otp:
+                  type: string
+                  example: "123456"
+                amount:
+                  type: number
+                  format: double
+                  example: 200.00
+      responses:
+        "200":
+          description: Withdrawal processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/WalletHistory"
+        "400":
+          description: Invalid OTP or insufficient funds
+
+  /api/v1/backoffice/client/wallet/{wallet_id}/history:
+    get:
+      tags: [Backoffice - Wallet]
+      summary: Get wallet transaction history with user details
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: wallet_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: History retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                      history:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/WalletHistory"
+
+  # ── Webhooks ──────────────────────────────────────────────────────────────────
+
+  /api/v1/webhooks/payboss:
+    post:
+      tags: [Webhooks]
+      summary: Payboss payment status callback (public — called by Payboss)
+      description: |
+        Payboss calls this endpoint when a mobile money payment changes status.
+        Returns 200 in all cases to prevent Payboss retries for known issues.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, transactionID]
+              properties:
+                status:
+                  type: string
+                  enum: [pending, completed, failed]
+                transactionID:
+                  type: string
+                serviceProviderRef:
+                  type: string
+                timestamp:
+                  type: string
+      responses:
+        "200":
+          description: Acknowledged
+
+  # ── Files ─────────────────────────────────────────────────────────────────────
+
+  /api/v1/files/{collection}:
+    post:
+      tags: [Files]
+      summary: Upload a file to a collection
+      description: |
+        Collections: `avatars` (public, JPEG/PNG/WebP, 5MB), `kyc_documents` (protected, JPEG/PNG/PDF, 10MB).
+        Use `kyc_documents` for NRC front, NRC back, and wellness check uploads.
+      parameters:
+        - name: collection
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [avatars, kyc_documents]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: File uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/FileRecord"
+        "400":
+          description: Missing file
+        "415":
+          description: MIME type not allowed
+
+  /api/v1/files/{collection}/{record_id}/{filename}:
+    get:
+      tags: [Files]
+      summary: Serve / download a file
+      parameters:
+        - name: collection
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: record_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File content
+        "404":
+          description: File not found
+    delete:
+      tags: [Files]
+      summary: Delete a file
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: collection
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: record_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /api/v1/files/{collection}/{record_id}:
+    get:
+      tags: [Files]
+      summary: List all files for a record in a collection
+      parameters:
+        - name: collection
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: record_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Files listed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FileRecord"

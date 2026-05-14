@@ -57,10 +57,6 @@ export default function HomeScreen() {
     refetch: refetchWallet,
   } = useWallet(user?.user_id?.toString());
 
-  if (!isAuthenticated) {
-    return <Redirect href="/(auth)/login" />;
-  }
-
   const {
     refetch,
     data: transactionsRes,
@@ -71,8 +67,12 @@ export default function HomeScreen() {
     limit: 5,
   });
 
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
   const recentTransactions =
-    (transactionsRes?.data?.transactions as Transaction[]) || [];
+    (transactionsRes?.data?.data?.transactions as Transaction[]) || [];
   const balance = walletData?.data?.available_balance || 0;
 
   const [showTransferForm, setShowTransferForm] = useState(false);

@@ -65,7 +65,7 @@ export default function HistoryScreen() {
     limit: 12,
   });
 
-  const transactionsResponse = transactionsRes?.data;
+  const transactionsResponse = transactionsRes?.data?.data;
   const transactions =
     (transactionsResponse?.transactions as Transaction[]) || [];
 
